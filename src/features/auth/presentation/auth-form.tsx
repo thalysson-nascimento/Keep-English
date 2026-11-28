@@ -12,8 +12,6 @@ import styles from "./auth-form.module.css";
 
 interface AuthFormProps {
   mode: "login" | "register" | "forgot" | "reset";
-  initialEmail?: string;
-  initialPassword?: string;
   token?: string;
 }
 
@@ -30,20 +28,14 @@ export function AuthFormSkeleton() {
 
 export function AuthForm({
   mode,
-  initialEmail,
-  initialPassword,
   token,
 }: AuthFormProps) {
   const { t } = useI18n();
   const router = useRouter();
 
   const [name, setName] = useState("");
-  const [email, setEmail] = useState(
-    mode === "login" ? (initialEmail ?? "") : "",
-  );
-  const [password, setPassword] = useState(
-    mode === "login" ? (initialPassword ?? "") : "",
-  );
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [avatar, setAvatar] = useState<string>(defaultAvatar);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);

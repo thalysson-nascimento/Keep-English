@@ -28,12 +28,6 @@ interface VocabularyTestScreenProps {
   data: TestAccessData & { questions: VocabularyQuestion[] };
 }
 
-interface CompletedTest {
-  score: number;
-  total: number;
-  completedAt: number;
-}
-
 interface SubmittedAnswer {
   wordId: string;
   answer: string;
@@ -117,6 +111,7 @@ export function VocabularyTestScreen() {
 
 function VocabularyTest({ data }: VocabularyTestScreenProps) {
   const { t } = useI18n();
+  const router = useRouter();
   const [now, setNow] = useState(data.now);
   const [hasStarted, setHasStarted] = useState(false);
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -125,9 +120,6 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
   const [answerIsCorrect, setAnswerIsCorrect] = useState(false);
   const [correctAnswers, setCorrectAnswers] = useState(0);
   const [answers, setAnswers] = useState<SubmittedAnswer[]>([]);
-  const [completedTest, setCompletedTest] = useState<CompletedTest | null>(
-    null,
-  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -206,64 +198,12 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
       }
 
       notifyAccountDataChanged();
-      setCompletedTest({
-        score: result.data.score,
-        total: result.data.total,
-        completedAt: result.data.completedAt,
-      });
+      router.replace("/testes");
     } catch {
       setError(t("test.saveFailed"));
     } finally {
       setIsSubmitting(false);
     }
-  }
-
-  if (completedTest) {
-    const percentage = Math.round(
-      (completedTest.score / completedTest.total) * 100,
-    );
-    const remaining = getTestCooldownRemaining(completedTest.completedAt, now);
-
-    return (
-      <div className={styles.screen}>
-        <div className={styles.result}>
-          <div aria-hidden="true" className={styles.trophy}>
-            {percentage >= 80 ? "🏆" : percentage >= 50 ? "👏" : "💪"}
-          </div>
-          <h1>
-            {percentage === 100
-              ? t("test.perfect")
-              : percentage >= 60
-                ? t("test.wellDone")
-                : t("test.keepPracticing")}
-          </h1>
-          <strong className={styles.score}>
-            {completedTest.score}/{completedTest.total}
-          </strong>
-          <p>{t("test.scoreMessage", { percentage })}</p>
-          <div className={styles.resultStats}>
-            <div>
-              <strong>{completedTest.score}</strong>
-              <span>{t("test.correct")}</span>
-            </div>
-            <div>
-              <strong>{completedTest.total - completedTest.score}</strong>
-              <span>{t("test.incorrect")}</span>
-            </div>
-            <div>
-              <strong>{percentage}%</strong>
-              <span>{t("test.score")}</span>
-            </div>
-          </div>
-          <p aria-live="polite" className={styles.cooldown}>
-            {t("test.nextIn", { time: formatTestCountdown(remaining) })}
-          </p>
-          <Link className={styles.primaryButton} href="/">
-            {t("common.backToHome")}
-          </Link>
-        </div>
-      </div>
-    );
   }
 
   if (lockReason) {
@@ -299,10 +239,10 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
             {lockReason === "cooldown" ? "⏳" : "🎯"}
           </span>
           <h1>{t("test.unavailable")}</h1>
+          <p aria-live="polite">{message}</p>
           {lockReason === "cooldown" && (
             <RewardedTestButton onGranted={() => window.location.reload()} />
           )}
-          <p aria-live="polite">{message}</p>
           <Link className={styles.primaryButton} href="/">
             {t("common.backToHome")}
           </Link>

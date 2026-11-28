@@ -63,6 +63,7 @@ export function RewardedTestButton({ onGranted }: { onGranted?: () => void }) {
         }
       }
       // The destination loads access from the server, not from the native event.
+      dialog.current?.close();
       if (onGranted) onGranted();
       else router.push("/teste");
     } catch {
