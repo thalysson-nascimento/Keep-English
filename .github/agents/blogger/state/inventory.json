@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "project_key": "c2290241d289154b90dd51d8",
+  "source_digest": "5bee07dd569700816f87eac87ec3ac4e460eff9d7a059b0241e8cc33a73e9201",
+  "stack_candidates": [],
+  "markers": [],
+  "source_files": [
+    {
+      "path": "copilot-instructions.md",
+      "sha256": "c9d168a82a6afffddc899938f1ccdc5ca4dd30e7bf6455bf48a84dfb71952bbe"
+    },
+    {
+      "path": "instructions/architecture.instructions.md",
+      "sha256": "dd05ba042e3baf830153a78c78f7b00ed24f6377319f75bb7374a97ac0915bb5"
+    },
+    {
+      "path": "instructions/security.instructions.md",
+      "sha256": "d5954ef4db9e872ac34bc798a2058620584dc3e2ffa3a04d7e796d7fc9d97820"
+    },
+    {
+      "path": "instructions/testing.instructions.md",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "instructions/typescript.instructions.md",
+      "sha256": "ef688ac02383dd0d8aa2e0e9556b46bfbf6b2e3c1280492d8ce6b3a1678605be"
+    }
+  ],
+  "architecture_candidates": [
+    "copilot-instructions.md",
+    "instructions/architecture.instructions.md",
+    "instructions/security.instructions.md",
+    "instructions/testing.instructions.md",
+    "instructions/typescript.instructions.md"
+  ],
+  "brand_candidates": [],
+  "scan_truncated": false,
+  "notice": "Candidates are evidence locations, not confirmed features or approved brand assets.",
+  "profile_status": "inherited_do_not_reuse"
+}

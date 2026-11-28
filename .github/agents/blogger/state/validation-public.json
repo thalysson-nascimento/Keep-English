@@ -1,0 +1,44 @@
+{
+  "xml": "passed",
+  "errors": [],
+  "warnings": [],
+  "routes": [
+    {
+      "key": "privacy",
+      "title": "Política de Privacidade",
+      "languages": [
+        "en",
+        "pt-BR"
+      ]
+    },
+    {
+      "key": "terms",
+      "title": "Termos de Uso",
+      "languages": [
+        "en",
+        "pt-BR"
+      ]
+    },
+    {
+      "key": "contact",
+      "title": "Contato",
+      "languages": [
+        "en",
+        "pt-BR"
+      ]
+    }
+  ],
+  "blogger_import": "not_checked",
+  "browser_visibility": "not_checked",
+  "public_page": {
+    "status": "passed",
+    "http_status": 200,
+    "url": "https://galaxybeyondbr.blogspot.com/p/politica-de-privacidade.html",
+    "errors": [],
+    "headings": [
+      "Política de Privacidade",
+      "Privacy Policy"
+    ],
+    "note": "HTML presence was checked; browser visibility and Blogger editor acceptance were not checked."
+  }
+}

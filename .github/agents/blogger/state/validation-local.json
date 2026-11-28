@@ -1,0 +1,34 @@
+{
+  "xml": "passed",
+  "errors": [],
+  "warnings": [],
+  "routes": [
+    {
+      "key": "privacy",
+      "title": "Política de Privacidade",
+      "languages": [
+        "en",
+        "pt-BR"
+      ]
+    },
+    {
+      "key": "terms",
+      "title": "Termos de Uso",
+      "languages": [
+        "en",
+        "pt-BR"
+      ]
+    },
+    {
+      "key": "contact",
+      "title": "Contato",
+      "languages": [
+        "en",
+        "pt-BR"
+      ]
+    }
+  ],
+  "blogger_import": "not_checked",
+  "browser_visibility": "not_checked",
+  "public_page": "not_checked"
+}

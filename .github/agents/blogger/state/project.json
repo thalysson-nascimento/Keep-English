@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "project_key": "11bd570dec03ab8735b325b4",
+  "source_digest_reviewed": null,
+  "context_note": "Perfil inicializado com decisões desta conversa. Reexaminar código pertinente e atualizar source_digest_reviewed na próxima análise do produto; o inventário não é uma auditoria semântica.",
+  "identity": {
+    "name": "Galaxy Beyond",
+    "developer_display_name": "Datingmatch Studio",
+    "contact_email": "thalysson.developer@gmail.com",
+    "blog_url": "https://galaxybeyondbr.blogspot.com/",
+    "status": "user_confirmed"
+  },
+  "architecture": {
+    "stack": ["Unity", "C#", "Google Mobile Ads Unity"],
+    "facts": [
+      {"subject": "local_wallet", "status": "observed_in_prior_review", "evidence": "Assets/Scripts/StoreService.cs: LocalMockStore e PlayerPrefs; revalidar em mudanças de persistência."},
+      {"subject": "rewarded_ads", "status": "observed_in_prior_review", "evidence": "Assets/Scripts/AdMobInterstitial.cs e Assets/Scripts/StoreEconomyCatalog.cs; não concluir ausência de coleta pela persistência local."},
+      {"subject": "privacy_controls", "status": "needs_recheck", "evidence": "A revisão anterior identificou pendências de consentimento, público infantil, diagnósticos e links legais no jogo. O tema não as implementa."}
+    ]
+  },
+  "brand": {
+    "logo": "Assets/Resources/Menu/menu_title.png",
+    "logo_status": "candidate_in_project_compare_with_user_reference",
+    "hero": "Design/Blogger/galaxy-beyond-hero-v2.jpg",
+    "references": ["Design/MenuResponsivo/menu-reference-v11.png", "Publicacao/Blogger/galaxy-beyond/src/theme.css"],
+    "approval": "user_approved_website_layout_and_hero",
+    "note": "A logo originalmente fornecida não deve ser substituída sem comparação visual; o hero aprovado já está no projeto."
+  },
+  "preferences": {
+    "languages": ["pt-BR", "en"],
+    "back_link": "top-left",
+    "privacy_intro_max_characters": 1000,
+    "avoid_fixed_stage_counts": true,
+    "hero_developer_contact_button": false,
+    "art_tagline_pt": "PREPARE-SE PARA IR ALÉM",
+    "legal_editorial_note": "Não discorrer sobre ausência de servidores, cadastro de usuários ou formulários. Preservar informações materiais sobre dados locais, anúncios e direitos."
+  },
+  "output_directory": "Publicacao/Blogger/galaxy-beyond",
+  "validation_selectors": {"back_link_class": "gb-back"},
+  "sources": {"theme": "Publicacao/Blogger/galaxy-beyond/src/theme.xml", "builder": "Publicacao/Blogger/galaxy-beyond/build.py", "legal_pt": "Publicacao/Legal/Blogger/revisao-2026-11-15", "legal_en": "Publicacao/Blogger/galaxy-beyond/src"},
+  "pages": [
+    {"key": "privacy", "title": "Política de Privacidade", "heading": "Política de Privacidade", "slug": "politica-de-privacidade", "languages": ["pt-BR", "en"], "content_mode": "integrated", "minimum_text_characters": 1000},
+    {"key": "terms", "title": "Termos de Uso", "heading": "Termos de Uso", "slug": "termos-de-uso", "languages": ["pt-BR", "en"], "content_mode": "integrated", "minimum_text_characters": 1000},
+    {"key": "contact", "title": "Contato", "heading": "Vamos conversar?", "slug": "contato", "languages": ["pt-BR", "en"], "content_mode": "integrated", "minimum_text_characters": 100}
+  ],
+  "validation": {
+    "version": "1.0.2",
+    "xml": "passed_previous_local_check",
+    "local_browser": "passed_previous_local_check",
+    "blogger_import": "user_applied",
+    "public_pages": {
+      "privacy": {"status": "user_confirmed_and_html_checked", "version": "1.0.2", "http_status": 200, "checked_date": "2026-11-15", "evidence": "O usuário confirmou 'boa, funcionou'. O verificador confirmou HTTP 200, os dois títulos e o link de retorno no corpo público; não é uma inspeção visual de navegador.", "report": "agents/blogger/state/validation-public.json"},
+      "terms": {"status": "not_confirmed"},
+      "contact": {"status": "not_confirmed"}
+    }
+  },
+  "open_issues": ["Verificar publicação e navegação de Termos e Contato antes de declará-los confirmados.", "Revalidar pendências técnicas do jogo antes de orientar uma publicação infantil ou preencher Segurança dos dados."]
+}

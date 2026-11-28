@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "project_key": null,
+  "source_digest_reviewed": null,
+  "identity": {"name": null, "developer_display_name": null, "contact_email": null, "blog_url": null, "status": "unknown"},
+  "architecture": {"stack": [], "facts": []},
+  "brand": {"logo": null, "hero": null, "references": [], "approval": "unknown"},
+  "preferences": {"languages": [], "back_link": "top-left", "privacy_intro_max_characters": null},
+  "output_directory": null,
+  "pages": [],
+  "validation_selectors": {"back_link_class": "blogger-back"},
+  "validation": {"xml": "not_checked", "local_browser": "not_checked", "blogger_import": "not_checked", "public_pages": {}},
+  "open_issues": []
+}
