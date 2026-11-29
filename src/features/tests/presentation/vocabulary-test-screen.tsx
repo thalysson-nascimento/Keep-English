@@ -19,7 +19,10 @@ import {
   normalizeAnswer,
   type VocabularyQuestion,
 } from "@/features/tests/domain/vocabulary-test";
-import { speakTestWord } from "@/features/tests/infrastructure/test-audio";
+import {
+  playCorrectAnswerSound,
+  speakTestWord,
+} from "@/features/tests/infrastructure/test-audio";
 import { useI18n } from "@/shared/i18n/locale-provider";
 import { useRouter } from "next/navigation";
 import styles from "./vocabulary-test-screen.module.css";
@@ -153,10 +156,18 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
 
       setAnswerIsCorrect(isCorrect);
       setHasAnswered(true);
-      speakTestWord(currentQuestion.word);
 
       if (isCorrect) {
         setCorrectAnswers((current) => current + 1);
+        void playCorrectAnswerSound().then(
+          () => speakTestWord(currentQuestion.word),
+          (soundError: unknown) => {
+            console.error("Could not play the correct-answer sound.", soundError);
+            speakTestWord(currentQuestion.word);
+          },
+        );
+      } else {
+        speakTestWord(currentQuestion.word);
       }
 
       return;
@@ -387,6 +398,11 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
         {hasAnswered && !answerIsCorrect && (
           <p className={styles.correctAnswer}>
             {t("test.correctAnswer")} <strong>{currentQuestion.word}</strong>
+          </p>
+        )}
+        {hasAnswered && answerIsCorrect && (
+          <p aria-live="polite" className={styles.answerFeedback} role="status">
+            <span aria-hidden="true">✨</span> {t("test.answerCorrect")}
           </p>
         )}
         {error && (

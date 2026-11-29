@@ -198,6 +198,15 @@
   color: var(--muted);
 }
 
+.answerFeedback {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(88, 204, 2, 0.15);
+  color: var(--green-d);
+  font-weight: 900;
+}
+
 .footer {
   position: sticky;
   bottom: 0;
