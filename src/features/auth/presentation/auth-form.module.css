@@ -4,7 +4,7 @@
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 30px 20px max(36px, env(safe-area-inset-bottom, 0px));
+  padding: 30px 20px 36px;
   background: var(--surface);
 }
 
@@ -213,15 +213,6 @@
 .visibilityToggle svg {
   width: 18px;
   height: 18px;
-}
-
-.forgotLink {
-  justify-self: end;
-  margin-top: -3px;
-  color: var(--blue-d);
-  font-size: 14px;
-  font-weight: 900;
-  text-decoration: none;
 }
 
 .terms {

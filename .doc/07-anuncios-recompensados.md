@@ -16,8 +16,8 @@ A atualização eleva a versão Android de 1.0.1 (2) para 1.0.2 (3). O usuário 
 
 ## Configuração do AdMob e servidor
 
-1. Substitua os IDs oficiais de teste em `app-config.properties` pelos IDs reais do seu app e blocos de anúncio, antes da distribuição de produção.
-2. Configure `ADMOB_REWARDED_AD_UNIT_ID` no servidor com o identificador do bloco recebido em `ad_unit` no callback.
+1. Configure o App ID e o bloco de abertura do app no projeto Android nativo. Esses IDs não são usados pela interface web.
+2. Configure `ADMOB_REWARDED_AD_UNIT_ID` no servidor com o bloco recompensado `ca-app-pub-8691674404508428/3623110189`, que deve corresponder ao `ad_unit` recebido no callback.
 3. No bloco intersticial recompensado do AdMob, configure a URL de verificação de servidor: `https://keep-english.vercel.app/api/ads/admob/ssv`.
 4. Publique a migração PostgreSQL incluída. O comando `vercel-build` já aplica migrações antes do build.
 5. Valide um anúncio real no Android atualizado e o recebimento da confirmação assinada do Google. IDs de teste e testes com chaves locais não comprovam essa configuração externa.

@@ -11,7 +11,7 @@
 .sheet {
   width: 100%;
   max-width: 520px;
-  padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+  padding: 22px 18px;
   border-radius: 26px 26px 0 0;
   background: var(--surface);
   animation: rise 0.25s ease;

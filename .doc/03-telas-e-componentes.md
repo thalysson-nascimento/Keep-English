@@ -388,7 +388,7 @@ No projeto com autenticação, esta tela ganha: e-mail da conta, alterar senha, 
 | Carregando (futuro, com API) | *Skeleton* nos cartões; botões com `aria-busy` e rotação de "⏳" |
 | Erro de rede (futuro) | Toast vermelho + botão "Tentar de novo" no local da falha |
 | Toast | Topo, azul, 1,8 s |
-| Safe areas | Respeitadas em topo, rodapé, folha e telas cheias |
+| Safe areas | Tratadas pelo app nativo; a interface web não adiciona insets |
 | Rolagem do corpo | Bloqueada (`overflow: hidden`) enquanto uma tela cheia está aberta |
 
 ---
@@ -397,7 +397,7 @@ No projeto com autenticação, esta tela ganha: e-mail da conta, alterar senha, 
 
 | Componente | Usado em |
 |---|---|
-| `AppShell` (cabeçalho, navegação, safe areas) | Todas |
+| `AppShell` (cabeçalho e navegação) | Todas |
 | `BottomNav` | Todas |
 | `HeroCard` (variantes `orange`, `green`, `blue`) | Início, Palavras, Testes |
 | `ProgressBar` (variantes card e teste) | Início, Teste |

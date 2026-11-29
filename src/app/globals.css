@@ -6,7 +6,6 @@
 
 html {
   min-height: 100%;
-  scroll-padding-top: env(safe-area-inset-top, 0px);
 }
 
 body {

@@ -13,8 +13,7 @@
   min-height: 100%;
   flex-direction: column;
   margin: 0 auto;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px
-    calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 14px 16px 24px;
 }
 
 .header {

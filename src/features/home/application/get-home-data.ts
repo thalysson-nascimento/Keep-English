@@ -32,7 +32,6 @@ export interface HomeData {
 }
 
 export interface HomeHeaderData {
-  total: number;
   streak: number;
   xp: number;
 }
@@ -143,8 +142,7 @@ export async function getHomeHeaderData(
   now: Date = new Date(),
 ): Promise<HomeHeaderData> {
   const todayKey = getDateKey(now);
-  const [total, createdAt, xp] = await Promise.all([
-    wordsRepository.getCount(),
+  const [createdAt, xp] = await Promise.all([
     wordsRepository.findCreatedSince(
       getDateStart(shiftDateKey(todayKey, -365)),
     ),
@@ -152,7 +150,6 @@ export async function getHomeHeaderData(
   ]);
 
   return {
-    total,
     streak: getCurrentStreak(countWordsByDay(createdAt), todayKey),
     xp,
   };

@@ -12,7 +12,6 @@ import { useCallback, useEffect, useState } from "react";
 import styles from "@/shared/components/app-shell.module.css";
 
 const headerStatsSchema = z.object({
-  total: z.number().int().nonnegative(),
   streak: z.number().int().nonnegative(),
   xp: z.number().int().nonnegative(),
 });
@@ -75,10 +74,6 @@ export function HomeHeaderStats() {
       <span className={styles.streakStat}>
         <span aria-hidden="true">🔥</span>
         {stats.streak}
-      </span>
-      <span className={styles.wordsStat}>
-        <span aria-hidden="true">📘</span>
-        {stats.total}
       </span>
       <span className={styles.xpStat}>
         <span aria-hidden="true">✦</span>

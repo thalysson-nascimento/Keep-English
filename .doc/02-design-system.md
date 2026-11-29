@@ -218,8 +218,8 @@ letterSpacing: { label: "1.2px", button: ".8px", soft: ".6px", stat: ".5px", pil
 |---|---|
 | Largura máxima do conteúdo | **520 px**, centralizado (`margin: 0 auto`) |
 | Padding do contêiner | **16 px** nas laterais e em cima |
-| Padding inferior | `180px + safe-area-bottom` (espaço para botão flutuante + navegação) |
-| Safe areas | `env(safe-area-inset-top/bottom)` aplicadas na raiz, na barra de navegação, na folha, no aviso e nas telas cheias |
+| Padding inferior | `180px` (espaço para botão flutuante + navegação) |
+| Safe areas | Tratadas pelo app nativo; a interface web não adiciona insets |
 | Viewport | `width=device-width, initial-scale=1, viewport-fit=cover` |
 
 ### 4.2 Escala de espaçamentos usada
@@ -452,8 +452,6 @@ A curva `cubic-bezier(.3,1.3,.5,1)` produz um leve "quique" (overshoot) e é a m
   --green:#58cc02; --green-d:#46a302;
   --blue:#1cb0f6;  --blue-d:#1899d6;
   --orange:#ff9600;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {

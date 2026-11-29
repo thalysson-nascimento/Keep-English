@@ -23,8 +23,7 @@
   min-height: 64px;
   align-items: center;
   justify-content: space-between;
-  padding: max(var(--space-2), env(safe-area-inset-top, 0px)) var(--space-5)
-    var(--space-2);
+  padding: var(--space-2) var(--space-5);
   border-bottom: 1px solid var(--line);
 }
 
@@ -76,10 +75,6 @@
   color: var(--orange);
 }
 
-.wordsStat {
-  color: var(--blue);
-}
-
 .xpStat {
   color: #8b70b7;
   white-space: nowrap;
@@ -107,8 +102,7 @@
 .main {
   min-height: calc(100vh - 64px);
   min-height: calc(100dvh - 64px);
-  padding: var(--space-6) var(--space-4)
-    calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  padding: var(--space-6) var(--space-4) 6.5rem;
 }
 
 .navigation {
@@ -121,8 +115,7 @@
   width: min(100%, 520px);
   justify-content: space-around;
   gap: 6px;
-  padding: var(--space-2) 10px
-    max(var(--space-2), env(safe-area-inset-bottom, 0px));
+  padding: var(--space-2) 10px var(--space-2);
   transform: translateX(-50%);
   border-top: 2px solid var(--line);
   background: var(--surface);

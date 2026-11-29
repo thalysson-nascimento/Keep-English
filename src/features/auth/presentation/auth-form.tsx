@@ -309,12 +309,6 @@ export function AuthForm({
           </div>
         )}
 
-        {mode === "login" && (
-          <Link className={styles.forgotLink} href="/esqueci-senha">
-            {t("auth.login.forgotPassword")}
-          </Link>
-        )}
-
         {error && (
           <p aria-live="polite" className={styles.error} role="alert">
             {error}
