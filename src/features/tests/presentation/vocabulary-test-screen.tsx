@@ -126,12 +126,26 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
   const [answers, setAnswers] = useState<SubmittedAnswer[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [isFeedbackVisible, setIsFeedbackVisible] = useState(false);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => setNow(Date.now()), 1000);
 
     return () => window.clearInterval(intervalId);
   }, []);
+
+  useEffect(() => {
+    if (!isFeedbackVisible) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(
+      () => setIsFeedbackVisible(false),
+      2800,
+    );
+
+    return () => window.clearTimeout(timeoutId);
+  }, [isFeedbackVisible]);
 
   const accessState = {
     cooldownBypass: data.cooldownBypass,
@@ -156,6 +170,7 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
 
       setAnswerIsCorrect(isCorrect);
       setHasAnswered(true);
+      setIsFeedbackVisible(true);
 
       if (isCorrect) {
         setCorrectAnswers((current) => current + 1);
@@ -183,6 +198,7 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
       setQuestionIndex((current) => current + 1);
       setSelectedAnswer("");
       setHasAnswered(false);
+      setIsFeedbackVisible(false);
       setError("");
       return;
     }
@@ -302,9 +318,28 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
   }
 
   const percentage = Math.round((questionIndex / data.questions.length) * 100);
+  const answerBannerClass = [
+    styles.answerBanner,
+    isFeedbackVisible ? styles.answerBannerVisible : "",
+    answerIsCorrect ? styles.answerBannerSuccess : styles.answerBannerError,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div className={styles.screen}>
+      {hasAnswered && (
+        <div
+          aria-live={answerIsCorrect ? "polite" : "assertive"}
+          className={answerBannerClass}
+          role={answerIsCorrect ? "status" : "alert"}
+        >
+          <span aria-hidden="true">{answerIsCorrect ? "🎉" : "😕"}</span>{" "}
+          {answerIsCorrect
+            ? t("test.answerCorrect")
+            : t("test.answerIncorrect", { word: currentQuestion.word })}
+        </div>
+      )}
       <header className={styles.header}>
         <Link aria-label={t("test.exit")} className={styles.close} href="/">
           ×
@@ -398,11 +433,6 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
         {hasAnswered && !answerIsCorrect && (
           <p className={styles.correctAnswer}>
             {t("test.correctAnswer")} <strong>{currentQuestion.word}</strong>
-          </p>
-        )}
-        {hasAnswered && answerIsCorrect && (
-          <p aria-live="polite" className={styles.answerFeedback} role="status">
-            <span aria-hidden="true">✨</span> {t("test.answerCorrect")}
           </p>
         )}
         {error && (

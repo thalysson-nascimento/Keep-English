@@ -21,6 +21,17 @@ export type TestLockReason = "words" | "goal" | "cooldown" | null;
 export const testCooldownMilliseconds = 30 * 60 * 1000;
 export const maxVocabularyTestQuestionCount = 20;
 
+export function getVocabularyTestQuestionCount(
+  goal: number | null,
+  wordCount: number,
+): number {
+  if (goal === null || goal <= 0 || wordCount <= 0) {
+    return 0;
+  }
+
+  return Math.min(goal, wordCount, maxVocabularyTestQuestionCount);
+}
+
 function shuffle<T>(values: readonly T[]): T[] {
   const shuffled = [...values];
 

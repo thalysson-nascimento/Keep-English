@@ -3,6 +3,7 @@ import type { DailyGoalsRepository } from "@/features/home/application/daily-goa
 import type { TestsRepository } from "@/features/tests/application/tests-repository";
 import {
   getTestLockReason,
+  getVocabularyTestQuestionCount,
   maxVocabularyTestQuestionCount,
   normalizeAnswer,
 } from "@/features/tests/domain/vocabulary-test";
@@ -45,7 +46,10 @@ export async function completeVocabularyTest(
     return { status: lockReason };
   }
 
-  const expectedQuestionCount = Math.min(data.goal ?? 0, data.words.length);
+  const expectedQuestionCount = getVocabularyTestQuestionCount(
+    data.goal,
+    data.words.length,
+  );
   const answerIds = input.map(({ wordId }) => wordId);
   const uniqueAnswerIds = new Set(answerIds);
 
