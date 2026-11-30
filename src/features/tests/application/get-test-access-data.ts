@@ -11,6 +11,7 @@ export interface TestAccessData {
   lastTestAt: number | null;
   now: number;
   cooldownBypass: boolean;
+  unlimitedTests: boolean;
 }
 
 export async function getTestAccessData(
@@ -18,26 +19,34 @@ export async function getTestAccessData(
   goalsRepository: DailyGoalsRepository,
   testsRepository: TestsRepository,
   now: Date = new Date(),
+  unlimitedTests = false,
 ): Promise<TestAccessData> {
   const todayKey = getDateKey(now);
-  const [words, todayWords, latestGoalCompletion, lastTestAt] =
+  const [words, todayWords, latestGoalCompletion, lastTestAt, premiumGoal] =
     await Promise.all([
       wordsRepository.findAll(),
       wordsRepository.countCreatedSince(getDateStart(todayKey)),
       goalsRepository.findLatestCompletion(todayKey),
       testsRepository.findLatestCompletion(),
+      unlimitedTests
+        ? goalsRepository.findToday(todayKey)
+        : Promise.resolve(null),
     ]);
 
   return {
-    cooldownBypass: lastTestAt
-      ? await testsRepository.findRewardForTest(lastTestAt, now)
-      : false,
+    unlimitedTests,
+    cooldownBypass:
+      !unlimitedTests && lastTestAt
+        ? await testsRepository.findRewardForTest(lastTestAt, now)
+        : false,
     words: words.map(({ id, word, translation }) => ({
       id,
       word,
       translation,
     })),
-    goal: latestGoalCompletion?.goal ?? null,
+    goal: unlimitedTests
+      ? (premiumGoal?.goal ?? null)
+      : (latestGoalCompletion?.goal ?? null),
     todayWords,
     lastTestAt: lastTestAt?.getTime() ?? null,
     now: now.getTime(),

@@ -1,6 +1,6 @@
 {
-  "version": "1.2.0",
-  "date": "15 de novembro de 2026",
+  "version": "1.3.0",
+  "date": "30 de novembro de 2026",
   "googlePrivacy": {
     "label": "Política de Privacidade do Google",
     "href": "https://policies.google.com/privacy"
@@ -44,6 +44,10 @@
         [
           "Este site no Blogger",
           "Este site é hospedado na plataforma Blogger, do Google. O acesso está sujeito também às práticas da plataforma, que pode tratar informações técnicas e utilizar cookies. O tema fornecido não acrescenta ferramentas próprias de publicidade ou análise de audiência. Configurações e integrações adicionadas ao blog ou ao app devem ser avaliadas separadamente. Consulte a Política de Privacidade do Google para conhecer o tratamento pela plataforma."
+        ],
+        [
+          "Assinaturas Google Play",
+          "A assinatura opcional Premium é cobrada pela Google Play. O Keep English armazena um identificador de conta ofuscado, o token da compra, o produto, o estado da assinatura, sua validade e informações de renovação e confirmação. Utilizamos esses dados para verificar a compra com o Google, restaurar o acesso, prevenir uso indevido e aplicar os benefícios. Não recebemos o número completo do cartão nem seus dados de pagamento. A Google Play trata os dados necessários à cobrança segundo suas próprias políticas. Excluir a conta Keep English não cancela a assinatura na Google Play."
         ],
         [
           "Publicidade e vídeos recompensados",
@@ -104,7 +108,15 @@
         ],
         [
           "Publicidade e recompensas",
-          "O aplicativo utiliza Google AdMob para publicidade. Durante o intervalo de 30 minutos entre testes, você pode optar por assistir a um vídeo intersticial recompensado para antecipar um novo teste. O modal apresenta a recompensa e as ações Assistir e Cancelar. A recompensa corresponde à liberação de um teste e depende da confirmação de conclusão do anúncio, sem dispensar as demais condições do teste. Fechar ou cancelar o anúncio antes de obter a recompensa não libera outro teste. Falhas de carregamento ou de confirmação podem impedir a liberação; aguarde o intervalo normal ou tente novamente. A recompensa não tem valor monetário."
+          "O plano gratuito utiliza Google AdMob para publicidade. Durante o intervalo de 30 minutos entre testes, você pode optar por assistir a um vídeo premiado para antecipar um novo teste. O modal apresenta a recompensa e as ações Assistir e Cancelar. A recompensa corresponde à liberação de um teste e depende da confirmação de conclusão do anúncio, sem dispensar as demais condições do teste gratuito. Fechar ou cancelar o anúncio antes de obter a recompensa não libera outro teste. Falhas de carregamento ou de confirmação podem impedir a liberação; aguarde o intervalo normal ou tente novamente. A recompensa não tem valor monetário."
+        ],
+        [
+          "Assinatura Premium",
+          "Quando disponível para sua conta Google Play, o Premium é uma assinatura opcional mensal com renovação automática. O preço localizado, a moeda e a periodicidade são apresentados antes da compra e confirmados na tela de pagamento da Google Play. O plano gratuito permanece disponível. Enquanto o acesso Premium estiver válido, o aplicativo não exibe anúncios e os testes de vocabulário podem ser realizados sem intervalo e sem exigir a conclusão da meta diária; continuam sendo necessárias palavras salvas. Um pagamento pendente não ativa os benefícios antes da confirmação do Google. O acesso está vinculado à conta Keep English usada na compra."
+        ],
+        [
+          "Cancelamento e restauração",
+          "Você pode gerenciar ou cancelar a renovação na Google Play usando o link no perfil do aplicativo ou a área Assinaturas da loja. O cancelamento da renovação mantém o acesso até o fim do período pago, salvo reembolso, revogação ou outra mudança de estado informada pelo Google. Solicitações de reembolso seguem o fluxo e as regras aplicáveis da Google Play. Restaurar compras exige a conta Google Play e a conta Keep English utilizadas na compra. Desinstalar o aplicativo ou excluir a conta Keep English não cancela a cobrança; cancele a assinatura na Google Play antes de excluir sua conta se não desejar novas renovações."
         ],
         [
           "Encerramento e exclusão",

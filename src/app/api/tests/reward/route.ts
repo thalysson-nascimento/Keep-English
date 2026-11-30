@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getUserEntitlements } from "@/features/billing/infrastructure/billing-service";
 import { getSessionFromHeaders } from "@/core/auth/session";
 import { createPrismaDailyGoalsRepository } from "@/features/home/infrastructure/prisma-daily-goals-repository";
 import { getTestAccessData } from "@/features/tests/application/get-test-access-data";
@@ -18,10 +19,13 @@ export async function POST(request: Request) {
   if (!session)
     return Response.json({ error: "Unauthorized." }, { status: 401 });
   const userId = session.user.id;
+  const entitlements = await getUserEntitlements(userId);
   const data = await getTestAccessData(
     createPrismaWordsRepository(userId),
     createPrismaDailyGoalsRepository(userId),
     createPrismaTestsRepository(userId),
+    new Date(),
+    entitlements.unlimitedTests,
   );
   const lock = getTestLockReason(
     { ...data, cooldownBypass: false, wordCount: data.words.length },

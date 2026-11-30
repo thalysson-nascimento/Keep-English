@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getSessionFromHeaders } from "@/core/auth/session";
+import { getUserEntitlements } from "@/features/billing/infrastructure/billing-service";
 import { createPrismaDailyGoalsRepository } from "@/features/home/infrastructure/prisma-daily-goals-repository";
 import { completeVocabularyTest } from "@/features/tests/application/complete-vocabulary-test";
 import { maxVocabularyTestQuestionCount } from "@/features/tests/domain/vocabulary-test";
@@ -20,7 +21,10 @@ export async function POST(request: Request) {
   const session = await getSessionFromHeaders(request.headers);
 
   if (!session) {
-    return Response.json({ error: "Autenticação necessária." }, { status: 401 });
+    return Response.json(
+      { error: "Autenticação necessária." },
+      { status: 401 },
+    );
   }
 
   let body: unknown;
@@ -38,11 +42,14 @@ export async function POST(request: Request) {
   }
 
   const userId = session.user.id;
+  const entitlements = await getUserEntitlements(userId);
   const result = await completeVocabularyTest(
     parsedBody.data,
     createPrismaWordsRepository(userId),
     createPrismaDailyGoalsRepository(userId),
     createPrismaTestsRepository(userId),
+    new Date(),
+    entitlements.unlimitedTests,
   );
 
   if (result.status !== "completed") {

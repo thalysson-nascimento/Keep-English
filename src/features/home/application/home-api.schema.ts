@@ -9,6 +9,7 @@ const homeDaySchema = z.object({
 });
 
 export const homeResponseSchema = z.object({
+  unlimitedTests: z.boolean().default(false),
   greetingPeriod: z.enum(["morning", "afternoon", "evening"]),
   goalReached: z.boolean(),
   total: z.number().int().nonnegative(),

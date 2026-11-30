@@ -1,5 +1,16 @@
 # Verificação da exclusão de conta
 
+## Assinatura Google Play
+
+```text
+node --import ./tests/server-only-hook.mjs --conditions=react-server --import tsx --test tests/billing.test.ts
+node --import ./scripts/with-project-variables.mjs --import ./tests/server-only-hook.mjs --import tsx --test tests/billing.integration.test.ts
+node tests/preview-subscription.mjs
+node --test tests/subscription-flow.test.mjs
+```
+
+O último comando deve rodar em outro terminal, com a prévia em execução. Verifica os preços exatos retornados pela ponte para BRL, USD, CAD e EUR e a interface em compra confirmada, pendente, cancelada e associada a outra conta. O banco usa somente contas descartáveis; verifica vínculo exclusivo, rejeição de leituras antigas, testes Premium sem meta nem espera e exclusão em cascata. Os testes locais não comprovam produto ou conta de serviço configurados na Google Play. Siga `.doc/08-assinatura-google-play.md` para a configuração e a compra de teste na loja.
+
 ## Resultado do teste de vocabulário
 
 Inicie a prévia isolada com os componentes reais e respostas HTTP simuladas:

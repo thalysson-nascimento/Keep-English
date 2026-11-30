@@ -24,12 +24,14 @@ export async function completeVocabularyTest(
   goalsRepository: DailyGoalsRepository,
   testsRepository: TestsRepository,
   now: Date = new Date(),
+  unlimitedTests = false,
 ): Promise<CompleteVocabularyTestResult> {
   const data = await getTestAccessData(
     wordsRepository,
     goalsRepository,
     testsRepository,
     now,
+    unlimitedTests,
   );
   const lockReason = getTestLockReason(
     {
@@ -38,6 +40,7 @@ export async function completeVocabularyTest(
       wordCount: data.words.length,
       lastTestAt: data.lastTestAt,
       cooldownBypass: data.cooldownBypass,
+      unlimitedTests: data.unlimitedTests,
     },
     data.now,
   );
@@ -49,6 +52,7 @@ export async function completeVocabularyTest(
   const expectedQuestionCount = getVocabularyTestQuestionCount(
     data.goal,
     data.words.length,
+    data.unlimitedTests,
   );
   const answerIds = input.map(({ wordId }) => wordId);
   const uniqueAnswerIds = new Set(answerIds);

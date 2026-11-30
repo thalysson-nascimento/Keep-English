@@ -22,6 +22,8 @@ model User {
   dailyGoalCompletions DailyGoalCompletion[]
   vocabularyTests      VocabularyTest[]
   rewardedTestAccess   RewardedTestAccess[]
+  googlePlayAccountId  String?               @unique
+  playSubscriptions   PlaySubscription[]
 }
 
 model Session {
@@ -135,5 +137,24 @@ model RewardedTestAccess {
   consumedAt      DateTime?
 
   @@unique([userId, forTestAt])
+  @@index([userId, expiresAt])
+}
+
+model PlaySubscription {
+  id                  String   @id @default(cuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purchaseToken       String   @unique
+  accountId           String
+  productId           String
+  basePlanId          String
+  state               String
+  expiresAt           DateTime?
+  autoRenewing        Boolean  @default(false)
+  acknowledged        Boolean  @default(false)
+  lastVerifiedAt      DateTime
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
   @@index([userId, expiresAt])
 }

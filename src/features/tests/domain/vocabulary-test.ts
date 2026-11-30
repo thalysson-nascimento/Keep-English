@@ -14,6 +14,7 @@ export interface TestAccessState {
   wordCount: number;
   lastTestAt: number | null;
   cooldownBypass?: boolean;
+  unlimitedTests?: boolean;
 }
 
 export type TestLockReason = "words" | "goal" | "cooldown" | null;
@@ -24,7 +25,10 @@ export const maxVocabularyTestQuestionCount = 20;
 export function getVocabularyTestQuestionCount(
   goal: number | null,
   wordCount: number,
+  unlimitedTests = false,
 ): number {
+  if (unlimitedTests)
+    return Math.min(goal ?? 5, wordCount, maxVocabularyTestQuestionCount);
   if (goal === null || goal <= 0 || wordCount <= 0) {
     return 0;
   }
@@ -80,6 +84,8 @@ export function getTestLockReason(
   if (access.wordCount === 0) {
     return "words";
   }
+
+  if (access.unlimitedTests) return null;
 
   if (access.goal === null || access.todayWords < access.goal) {
     return "goal";

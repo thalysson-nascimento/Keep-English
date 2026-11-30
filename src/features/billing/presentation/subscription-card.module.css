@@ -1,0 +1,59 @@
+.card {
+  padding: 20px;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--line);
+}
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+.card p {
+  line-height: 1.5;
+}
+.card ul {
+  padding-left: 22px;
+  line-height: 1.8;
+}
+.card button,
+.primary {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 13px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+}
+.card .primary {
+  border-color: var(--green);
+  background: var(--green);
+  color: white;
+  box-shadow: 0 4px 0 var(--green-d);
+}
+.card button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.price {
+  font-size: 26px;
+  font-weight: 900;
+}
+.price small {
+  font-size: 14px;
+  color: var(--muted);
+}
+.terms {
+  font-size: 13px;
+  color: var(--muted);
+}
+.terms a {
+  color: var(--blue);
+}

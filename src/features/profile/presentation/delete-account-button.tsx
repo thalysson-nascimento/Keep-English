@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { authClient } from "@/core/auth/auth-client";
 import { useI18n } from "@/shared/i18n/locale-provider";
+import { subscriptionManagementUrl } from "@/features/billing/domain/subscription";
 import styles from "./delete-account-button.module.css";
 
 export function DeleteAccountButton() {
@@ -71,6 +72,10 @@ export function DeleteAccountButton() {
       >
         <h2 id="delete-account-title">{t("profile.delete.title")}</h2>
         <p id="delete-account-description">{t("profile.delete.description")}</p>
+        <p>
+          {t("billing.deletionNotice")}{" "}
+          <a href={subscriptionManagementUrl}>{t("billing.manage")}</a>
+        </p>
         {error && (
           <p className={styles.error} role="alert">
             {error}

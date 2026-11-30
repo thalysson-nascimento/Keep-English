@@ -273,6 +273,7 @@ function HomeDashboard({
   const testLockReason = getTestLockReason(
     {
       goal: initialData.latestCompletedGoal,
+      unlimitedTests: initialData.unlimitedTests,
       todayWords: initialData.today,
       wordCount: initialData.total,
       lastTestAt,

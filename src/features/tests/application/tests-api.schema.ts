@@ -14,6 +14,7 @@ export const testsOverviewResponseSchema = z.object({
   latestScore: z.number().int().min(0).max(100).nullable(),
   records: z.array(testRecordSchema),
   access: z.object({
+    unlimitedTests: z.boolean().default(false),
     wordCount: z.number().int().nonnegative(),
     goal: z.number().int().positive().nullable(),
     todayWords: z.number().int().nonnegative(),
@@ -23,6 +24,7 @@ export const testsOverviewResponseSchema = z.object({
 });
 
 export const testSessionResponseSchema = z.object({
+  unlimitedTests: z.boolean().default(false),
   cooldownBypass: z.boolean(),
   words: z.array(
     z.object({

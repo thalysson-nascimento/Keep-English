@@ -22,6 +22,7 @@ export interface TestsOverviewData {
     todayWords: number;
     lastTestAt: number | null;
     now: number;
+    unlimitedTests: boolean;
   };
 }
 
@@ -34,6 +35,7 @@ export async function getTestsOverviewData(
   wordsRepository: WordsRepository,
   goalsRepository: DailyGoalsRepository,
   now: Date = new Date(),
+  unlimitedTests = false,
 ): Promise<TestsOverviewData> {
   const [results, wordCount, goalData] = await Promise.all([
     testsRepository.findAll(),
@@ -63,6 +65,7 @@ export async function getTestsOverviewData(
       completedAt: completedAt.getTime(),
     })),
     access: {
+      unlimitedTests,
       wordCount,
       goal: goalData.dailyGoal?.goal ?? null,
       todayWords: goalData.todayWords,

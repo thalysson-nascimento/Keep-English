@@ -1,1 +1,1 @@
-98339435af3b18775814c596de28f1ef3593f1d23197bc5fbbb67cca525c7e0a  keep-english-blogger-v1.3.0.xml
+45aeb8e9a5eb5be6b99c9aa8496b85398cc9ef556e9a095c4d7db18962ab9564  keep-english-blogger-v1.3.1.xml

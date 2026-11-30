@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { SignOutButton } from "@/features/auth/presentation/sign-out-button";
 import { DeleteAccountButton } from "@/features/profile/presentation/delete-account-button";
+import { SubscriptionCard } from "@/features/billing/presentation/subscription-card";
 import { getIntlLocale } from "@/shared/i18n/config";
 import { useI18n } from "@/shared/i18n/locale-provider";
 import styles from "./profile-screen.module.css";
@@ -184,6 +185,7 @@ export function ProfileScreen() {
         ))}
       </section>
 
+      <SubscriptionCard />
       <SignOutButton />
       <DeleteAccountButton />
     </div>

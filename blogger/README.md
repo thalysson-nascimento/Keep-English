@@ -1,16 +1,16 @@
-# Keep English — Blogger 1.3.0
+# Keep English — Blogger 1.3.1
 
 ## Arquivos para instalar
 
 - `template.xml`: tema atual, pronto para enviar ao Blogger.
-- `keep-english-blogger-v1.3.0.xml`: cópia versionada do mesmo tema.
+- `keep-english-blogger-v1.3.1.xml`: cópia versionada do mesmo tema.
 - `pages/`: conteúdo completo das oito páginas.
 - `PAGINAS.md`: títulos e endereços das páginas que precisam ser criadas.
 - `preview/index.html`: prévia navegável no computador e celular.
 - `assets/`: logo original.
 - `source/`: estilos e conteúdos do site.
 - `reports/`: resultados das verificações locais.
-- `keep-english-blogger-v1.3.0.zip`: pacote completo de instalação.
+- `keep-english-blogger-v1.3.1.zip`: pacote completo de instalação.
 
 ## Instalar no Blogger
 
@@ -28,6 +28,8 @@ A logo está incorporada no XML, sem depender de um endereço no computador. Se 
 ## Conteúdo compartilhado com o app
 
 Privacidade e termos usam a fonte `src/features/auth/content/legal-documents.json`, na raiz do repositório. O construtor gera uma cópia em `source/legal-documents.json` para acompanhar o pacote. Os documentos são integrais em português nos dois destinos. Esta versão remove os avisos de rascunho e registra a classificação de conteúdo Livre no Brasil e a publicidade pelo Google AdMob.
+
+A versão 1.3.1 atualiza os documentos legais para a assinatura Google Play, com renovação, cancelamento, restauração, dados de compra e aviso de que excluir a conta não cancela a cobrança na loja. Envie o XML em **Blogger → Tema → Restaurar**, preservando as postagens legais existentes. O guia completo de assinatura e declarações da Play Console está em `.doc/08-assinatura-google-play.md`.
 
 ## Gerar novamente
 

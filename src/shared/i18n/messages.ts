@@ -267,6 +267,37 @@ const en = {
   "testOverview.cooldown": "⏳ Next test available in {time}",
   "testOverview.loadingAria": "Loading tests",
   "testOverview.loadFailed": "Couldn't load your tests.",
+  "billing.title": "Keep English Premium",
+  "billing.description": "Study without ads and practice whenever you want.",
+  "billing.active": "Your Premium subscription is active.",
+  "billing.needsManagement":
+    "Your subscription needs attention. Manage payment or resume it on Google Play.",
+  "billing.noAds": "No ads in the app",
+  "billing.unlimitedTests": "Unlimited vocabulary tests",
+  "billing.validUntil": "Access until {date}.",
+  "billing.manage": "Manage or cancel on Google Play",
+  "billing.androidOnly":
+    "Use the updated Android app from Google Play to subscribe.",
+  "billing.unavailable":
+    "Subscriptions are currently unavailable. Please try again later.",
+  "billing.productUnavailable":
+    "This offer is not available for your Google Play account yet. Please try again shortly.",
+  "billing.month": "month",
+  "billing.renewal":
+    "Monthly subscription with automatic renewal. Cancel anytime on Google Play. Access continues until the end of the paid period. The free app remains available without a subscription.",
+  "billing.subscribe": "Subscribe for {price}/month",
+  "billing.restore": "Restore purchases",
+  "billing.wait": "Please wait...",
+  "billing.failed":
+    "Couldn't verify the subscription. Please try again or restore your purchases.",
+  "billing.accountMismatch":
+    "This purchase belongs to another Keep English account. Sign in to the account used to subscribe.",
+  "billing.pending":
+    "Payment is pending. Premium starts after Google Play confirms it.",
+  "billing.terms": "Terms",
+  "billing.privacy": "Privacy",
+  "billing.deletionNotice":
+    "Deleting your Keep English account does not cancel your Google Play subscription.",
   "test.title": "Vocabulary test",
   "test.reward.open": "Watch an ad to take another test",
   "test.reward.title": "Take a test sooner?",
@@ -311,6 +342,7 @@ const en = {
   "test.incorrect": "Incorrect",
   "test.score": "Score",
   "test.nextIn": "⏳ Next test in {time}",
+  "test.premiumReady": "Your next test is already available with Premium.",
   "test.goalNotComplete":
     "Your daily goal isn't complete yet. Go back to the home screen and finish it to start the test.",
   "test.cooldownWait":
@@ -605,6 +637,37 @@ const ptBR = {
   "testOverview.cooldown": "⏳ Próximo teste liberado em {time}",
   "testOverview.loadingAria": "Carregando testes",
   "testOverview.loadFailed": "Não foi possível carregar seus testes.",
+  "billing.title": "Keep English Premium",
+  "billing.description": "Estude sem anúncios e pratique quando quiser.",
+  "billing.active": "Sua assinatura Premium está ativa.",
+  "billing.needsManagement":
+    "Sua assinatura precisa de atenção. Gerencie o pagamento ou a retomada na Google Play.",
+  "billing.noAds": "Sem anúncios no aplicativo",
+  "billing.unlimitedTests": "Testes de vocabulário ilimitados",
+  "billing.validUntil": "Acesso até {date}.",
+  "billing.manage": "Gerenciar ou cancelar na Google Play",
+  "billing.androidOnly":
+    "Use a versão atualizada do aplicativo Android da Google Play para assinar.",
+  "billing.unavailable":
+    "A assinatura está indisponível no momento. Tente novamente mais tarde.",
+  "billing.productUnavailable":
+    "A oferta ainda não está disponível para sua conta Google Play. Tente novamente em instantes.",
+  "billing.month": "mês",
+  "billing.renewal":
+    "Assinatura mensal com renovação automática. Cancele quando quiser na Google Play. O acesso continua até o fim do período pago. O aplicativo gratuito continua disponível sem assinatura.",
+  "billing.subscribe": "Assinar por {price}/mês",
+  "billing.restore": "Restaurar compras",
+  "billing.wait": "Aguarde...",
+  "billing.failed":
+    "Não foi possível verificar a assinatura. Tente novamente ou restaure suas compras.",
+  "billing.accountMismatch":
+    "Esta compra pertence a outra conta Keep English. Entre na conta usada para assinar.",
+  "billing.pending":
+    "O pagamento está pendente. O Premium será ativado após a confirmação da Google Play.",
+  "billing.terms": "Termos",
+  "billing.privacy": "Privacidade",
+  "billing.deletionNotice":
+    "Excluir a conta Keep English não cancela a assinatura da Google Play.",
   "test.title": "Teste de vocabulário",
   "test.reward.open": "Assistir anúncio para antecipar teste",
   "test.reward.title": "Antecipar o próximo teste?",
@@ -649,6 +712,7 @@ const ptBR = {
   "test.incorrect": "Erros",
   "test.score": "Nota",
   "test.nextIn": "⏳ Próximo teste em {time}",
+  "test.premiumReady": "Seu próximo teste já está liberado com o Premium.",
   "test.goalNotComplete":
     "A meta diária ainda não foi concluída. Volte para a tela inicial e termine a meta para iniciar o teste.",
   "test.cooldownWait":

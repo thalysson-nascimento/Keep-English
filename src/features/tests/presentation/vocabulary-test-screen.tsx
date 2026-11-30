@@ -153,6 +153,7 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
   }, [isFeedbackVisible]);
 
   const accessState = {
+    unlimitedTests: data.unlimitedTests,
     cooldownBypass: data.cooldownBypass,
     goal: data.goal,
     todayWords: data.todayWords,
@@ -286,7 +287,9 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
             </div>
           </div>
           <p className={styles.cooldown}>
-            {t("test.nextIn", { time: formatTestCountdown(remaining) })}
+            {data.unlimitedTests
+              ? t("test.premiumReady")
+              : t("test.nextIn", { time: formatTestCountdown(remaining) })}
           </p>
           <button
             className={styles.primaryButton}
