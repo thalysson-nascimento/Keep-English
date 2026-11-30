@@ -24,7 +24,7 @@ node --import ./scripts/with-project-variables.mjs --import ./tests/server-only-
 node tests/preview-delete-account.mjs --reward
 ```
 
-Os testes cobrem assinatura da confirmação, adulteração, identificação numérica do bloco, verificação da URL no AdMob sem conceder recompensa, bloqueios de estudo, expiração, vínculo com a conta, consumo único em concorrência e exclusão em cascata. A prévia mostra o modal real; no navegador sem a ponte Android, Assistir informa que é necessário abrir o app atualizado. A configuração real do bloco e da confirmação no AdMob deve ser testada separadamente no Android.
+Os testes cobrem assinatura da confirmação, query decodificada como no verificador oficial do Google, assinatura escapada com padding, adulteração, delimitação de campos de autorização, identificação numérica do bloco, verificação da URL com dados de demonstração sem conceder recompensa, bloqueios de estudo, expiração, vínculo com a conta, consumo único em concorrência e exclusão em cascata. A prévia mostra o modal real; no navegador sem a ponte Android, Assistir informa que é necessário abrir o app atualizado. A configuração real do bloco e da confirmação no AdMob deve ser testada separadamente no Android.
 
 ## Documentos legais
 

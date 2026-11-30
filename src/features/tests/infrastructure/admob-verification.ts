@@ -37,29 +37,61 @@ export async function getAdmobPublicKey(keyId: number): Promise<string | null> {
   return keys.keys.find((key) => key.keyId === keyId)?.pem ?? null;
 }
 
+function decodeQueryComponent(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
+
+function rejectCallback(reason: string): null {
+  // Only fixed diagnostic codes; never log callback URLs or account data.
+  console.warn("AdMob SSV verification rejected.", { reason });
+  return null;
+}
+
 export async function verifyAdmobCallback(
   rawQuery: string,
   getPublicKey: (keyId: number) => Promise<string | null> = getAdmobPublicKey,
 ) {
-  if (rawQuery.length > 8192) return null;
-  // Google signs the original bytes before the final signature and key_id fields.
-  const parts = /^(.*)&signature=([A-Za-z0-9_-]+)&key_id=(\d+)$/.exec(rawQuery);
-  if (!parts) return null;
-  const [, signedContent, signature, keyId] = parts;
-  const params = new URLSearchParams(signedContent);
-  if ([...params.keys()].length !== new Set(params.keys()).size) return null;
-  const parsed = rewardSchema.safeParse(Object.fromEntries(params));
-  if (!parsed.success) return null;
-  const key = await getPublicKey(Number(keyId));
-  if (!key) return null;
+  if (rawQuery.length > 8192) return rejectCallback("query_too_long");
+  // Preserve parameter order and split on raw delimiters before decoding.
+  const parts = /^(.*)&signature=([^&]+)&key_id=(\d+)$/.exec(rawQuery);
+  if (!parts) return rejectCallback("invalid_query_format");
+  const [, signedContent, encodedSignature, keyId] = parts;
+  const signature = decodeQueryComponent(encodedSignature);
+  const decodedContent = decodeQueryComponent(signedContent);
   if (
-    !verify(
+    !signature ||
+    !/^[A-Za-z0-9_-]+={0,2}$/.test(signature) ||
+    decodedContent === null
+  )
+    return rejectCallback("invalid_encoding");
+  const params = new URLSearchParams(signedContent);
+  if (
+    params.has("signature") ||
+    params.has("key_id") ||
+    [...params.keys()].length !== new Set(params.keys()).size
+  )
+    return rejectCallback("ambiguous_parameters");
+  const parsed = rewardSchema.safeParse(Object.fromEntries(params));
+  if (!parsed.success) return rejectCallback("invalid_payload");
+  const key = await getPublicKey(Number(keyId));
+  if (!key) return rejectCallback("unknown_key");
+  // Google's reference verifier uses URI.getQuery(), which decodes percent
+  // escapes but keeps literal '+'. Also support signatures over raw query bytes.
+  const candidates = new Set([signedContent, decodedContent]);
+  const valid = [...candidates].some((content) =>
+    verify(
       "sha256",
-      Buffer.from(signedContent, "utf8"),
+      Buffer.from(content, "utf8"),
       key,
       Buffer.from(signature, "base64url"),
-    )
-  )
-    return null;
+    ),
+  );
+  if (!valid) return rejectCallback("invalid_signature");
+  // Read values from the original query exactly once, never from decoded
+  // delimiters, so encoded metadata cannot introduce authorization fields.
   return parsed.data;
 }

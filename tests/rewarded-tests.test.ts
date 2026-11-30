@@ -25,6 +25,75 @@ test("AdMob SSV accepts the configured numeric unit and rejects other units", ()
   );
 });
 
+test("AdMob verifies the decoded-query signing used by Google's reference verifier", async () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ec", {
+    namedCurve: "prime256v1",
+  });
+  const pem = publicKey.export({ type: "spki", format: "pem" }).toString();
+  const id = randomUUID();
+  const data = `ad_unit=3623110189&custom_data=${id}&reward_amount=1&reward_item=Teste%20de%20ingl%C3%AAs%20%2B%20b%C3%B4nus&timestamp=${Date.now()}&transaction_id=encoded-reward`;
+  // Mirrors URI.getQuery() in Google's Tink verifier; '+' remains literal.
+  const signature = sign(
+    "sha256",
+    Buffer.from(decodeURIComponent(data)),
+    privateKey,
+  ).toString("base64url");
+  const callback = `${data}&signature=${signature}&key_id=1`;
+  const getKey = async () => pem;
+  assert.equal((await verifyAdmobCallback(callback, getKey))?.custom_data, id);
+  assert.equal(
+    await verifyAdmobCallback(
+      callback.replace("reward_amount=1", "reward_amount=2"),
+      getKey,
+    ),
+    null,
+  );
+  assert.equal(
+    await verifyAdmobCallback(callback.replace(id, randomUUID()), getKey),
+    null,
+  );
+});
+
+test("AdMob verifies URL-escaped signatures including base64url padding", async () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ec", {
+    namedCurve: "prime256v1",
+  });
+  const pem = publicKey.export({ type: "spki", format: "pem" }).toString();
+  const data = `ad_unit=3623110189&reward_amount=1&timestamp=${Date.now()}&transaction_id=escaped-signature`;
+  const signature = sign("sha256", Buffer.from(data), privateKey)
+    .toString("base64")
+    .replaceAll("+", "-")
+    .replaceAll("/", "_");
+  const encodedSignature = encodeURIComponent(signature).replace(/^M/, "%4D");
+  assert.ok(
+    await verifyAdmobCallback(
+      `${data}&signature=${encodedSignature}&key_id=1`,
+      async () => pem,
+    ),
+  );
+});
+
+test("escaped metadata cannot introduce reward authorization fields", async () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ec", {
+    namedCurve: "prime256v1",
+  });
+  const pem = publicKey.export({ type: "spki", format: "pem" }).toString();
+  const data = `ad_unit=3623110189&reward_amount=1&reward_item=coins%26custom_data%3D${randomUUID()}&timestamp=${Date.now()}&transaction_id=metadata-test`;
+  const signature = sign(
+    "sha256",
+    Buffer.from(decodeURIComponent(data)),
+    privateKey,
+  ).toString("base64url");
+  const callback = `${data}&signature=${signature}&key_id=1`;
+  const verified = await verifyAdmobCallback(callback, async () => pem);
+  assert.ok(verified);
+  assert.equal(verified.custom_data, undefined);
+  assert.equal(
+    await verifyAdmobCallback(callback.replace("%26", "%ZZ"), async () => pem),
+    null,
+  );
+});
+
 test("AdMob URL verification works without custom data and grants no test", async (context) => {
   const { publicKey, privateKey } = generateKeyPairSync("ec", {
     namedCurve: "prime256v1",
@@ -42,10 +111,12 @@ test("AdMob URL verification works without custom data and grants no test", asyn
     else process.env.ADMOB_REWARDED_AD_UNIT_ID = originalUnit;
   });
   function request(adUnit: string, customData = "", timestamp = Date.now()) {
-    const data = `ad_unit=${adUnit}${customData}&reward_amount=1&timestamp=${timestamp}&transaction_id=url-verification`;
-    const signature = sign("sha256", Buffer.from(data), privateKey).toString(
-      "base64url",
-    );
+    const data = `ad_unit=${adUnit}${customData}&reward_amount=1&reward_item=Test%20reward&timestamp=${timestamp}&transaction_id=url-verification`;
+    const signature = sign(
+      "sha256",
+      Buffer.from(decodeURIComponent(data)),
+      privateKey,
+    ).toString("base64url");
     return new Request(
       `https://keep-english.vercel.app/api/ads/admob/ssv?${data}&signature=${signature}&key_id=1`,
     );
@@ -57,7 +128,15 @@ test("AdMob URL verification works without custom data and grants no test", asyn
     (await verifyRewardCallback(request("3623110189", "&custom_data="))).status,
     200,
   );
-  assert.equal((await verifyRewardCallback(request("8272801631"))).status, 403);
+  assert.equal((await verifyRewardCallback(request("1234567890"))).status, 200);
+  assert.equal(
+    (
+      await verifyRewardCallback(
+        request("8272801631", `&custom_data=${randomUUID()}`),
+      )
+    ).status,
+    403,
+  );
   assert.equal(
     (await verifyRewardCallback(request("3623110189", "&custom_data=example")))
       .status,
@@ -80,6 +159,17 @@ test("AdMob URL verification works without custom data and grants no test", asyn
       )
     ).status,
     403,
+  );
+  // No configuration or database is needed to acknowledge a signed URL probe.
+  delete process.env.ADMOB_REWARDED_AD_UNIT_ID;
+  assert.equal((await verifyRewardCallback(request("1234567890"))).status, 200);
+  assert.equal(
+    (
+      await verifyRewardCallback(
+        request("3623110189", `&custom_data=${randomUUID()}`),
+      )
+    ).status,
+    503,
   );
 });
 
