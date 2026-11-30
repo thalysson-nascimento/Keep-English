@@ -1,5 +1,21 @@
 # Verificação da exclusão de conta
 
+## Resultado do teste de vocabulário
+
+Inicie a prévia isolada com os componentes reais e respostas HTTP simuladas:
+
+```text
+node tests/preview-vocabulary-test.mjs
+```
+
+Em outro terminal, execute a regressão em Chrome headless (use `CHROME_PATH` para outro caminho do executável):
+
+```text
+node --test tests/vocabulary-test-flow.test.mjs
+```
+
+Verifica o resumo antes da navegação, o botão para `/testes`, a nota recebida do servidor, nova tentativa após falha de gravação e preservação da mensagem de intervalo. A prévia em `http://127.0.0.1:8768` também permite inspeção visual. Esses testes não gravam no banco nem carregam anúncios reais.
+
 ## Anúncios recompensados
 
 ```text
@@ -8,7 +24,7 @@ node --import ./scripts/with-project-variables.mjs --import ./tests/server-only-
 node tests/preview-delete-account.mjs --reward
 ```
 
-Os testes cobrem assinatura da confirmação, adulteração, bloqueios de estudo, expiração, vínculo com a conta, consumo único em concorrência e exclusão em cascata. A prévia mostra o modal real; no navegador sem a ponte Android, Assistir informa que é necessário abrir o app atualizado. A configuração real do bloco e da confirmação no AdMob deve ser testada separadamente no Android.
+Os testes cobrem assinatura da confirmação, adulteração, identificação numérica do bloco, verificação da URL no AdMob sem conceder recompensa, bloqueios de estudo, expiração, vínculo com a conta, consumo único em concorrência e exclusão em cascata. A prévia mostra o modal real; no navegador sem a ponte Android, Assistir informa que é necessário abrir o app atualizado. A configuração real do bloco e da confirmação no AdMob deve ser testada separadamente no Android.
 
 ## Documentos legais
 

@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { z } from "zod";
 import type { TestAccessData } from "@/features/tests/application/get-test-access-data";
 import {
   testCompletionResultSchema,
+  testCompletionResponseSchema,
   testSessionResponseSchema,
 } from "@/features/tests/application/tests-api.schema";
 import {
@@ -124,6 +126,9 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
   const [answerIsCorrect, setAnswerIsCorrect] = useState(false);
   const [correctAnswers, setCorrectAnswers] = useState(0);
   const [answers, setAnswers] = useState<SubmittedAnswer[]>([]);
+  const [completedTest, setCompletedTest] = useState<z.infer<
+    typeof testCompletionResponseSchema
+  > | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [isFeedbackVisible, setIsFeedbackVisible] = useState(false);
@@ -177,7 +182,10 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
         void playCorrectAnswerSound().then(
           () => speakTestWord(currentQuestion.word),
           (soundError: unknown) => {
-            console.error("Could not play the correct-answer sound.", soundError);
+            console.error(
+              "Could not play the correct-answer sound.",
+              soundError,
+            );
             speakTestWord(currentQuestion.word);
           },
         );
@@ -226,13 +234,70 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
         return;
       }
 
+      if (!response.ok) {
+        setError(t("test.recordFailed"));
+        return;
+      }
+
       notifyAccountDataChanged();
-      router.replace("/testes");
+      setCompletedTest(result.data);
     } catch {
       setError(t("test.saveFailed"));
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  if (completedTest) {
+    const percentage = Math.round(
+      (completedTest.score / completedTest.total) * 100,
+    );
+    const remaining = getTestCooldownRemaining(completedTest.completedAt, now);
+
+    return (
+      <div className={styles.screen}>
+        <section aria-label={t("test.result")} className={styles.result}>
+          <div aria-hidden="true" className={styles.trophy}>
+            {percentage >= 80 ? "🏆" : percentage >= 50 ? "👏" : "💪"}
+          </div>
+          <h1>
+            {percentage === 100
+              ? t("test.perfect")
+              : percentage >= 60
+                ? t("test.wellDone")
+                : t("test.keepPracticing")}
+          </h1>
+          <strong className={styles.score}>
+            {completedTest.score}/{completedTest.total}
+          </strong>
+          <p>{t("test.scoreMessage", { percentage })}</p>
+          <div className={styles.resultStats}>
+            <div>
+              <strong>{completedTest.score}</strong>
+              <span>{t("test.correct")}</span>
+            </div>
+            <div>
+              <strong>{completedTest.total - completedTest.score}</strong>
+              <span>{t("test.incorrect")}</span>
+            </div>
+            <div>
+              <strong>{percentage}%</strong>
+              <span>{t("test.score")}</span>
+            </div>
+          </div>
+          <p className={styles.cooldown}>
+            {t("test.nextIn", { time: formatTestCountdown(remaining) })}
+          </p>
+          <button
+            className={styles.primaryButton}
+            onClick={() => router.replace("/testes")}
+            type="button"
+          >
+            {t("test.finish")}
+          </button>
+        </section>
+      </div>
+    );
   }
 
   if (lockReason) {

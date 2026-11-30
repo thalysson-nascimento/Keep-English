@@ -271,7 +271,7 @@ const en = {
   "test.reward.open": "Watch an ad to take another test",
   "test.reward.title": "Take a test sooner?",
   "test.reward.description":
-    "Watch a rewarded interstitial video to unlock one test before the 30-minute wait ends. The reward is granted after completion is confirmed. You can cancel and wait normally.",
+    "Watch a rewarded video to unlock one test before the 30-minute wait ends. The reward is granted after completion is confirmed. You can cancel and wait normally.",
   "test.reward.watch": "Watch",
   "test.reward.wait": "Please wait...",
   "test.reward.unavailable":
@@ -300,6 +300,7 @@ const en = {
   "test.answerIncorrect": "Incorrect. Correct answer: {word}",
   "test.saving": "Saving result...",
   "test.result": "See result",
+  "test.finish": "Finish and view performance",
   "test.continue": "Continue",
   "test.confirm": "Check",
   "test.perfect": "Perfect!",
@@ -608,7 +609,7 @@ const ptBR = {
   "test.reward.open": "Assistir anúncio para antecipar teste",
   "test.reward.title": "Antecipar o próximo teste?",
   "test.reward.description":
-    "Assista a um vídeo intersticial recompensado para liberar um teste antes do intervalo de 30 minutos. A recompensa é concedida após a confirmação de conclusão. Você pode cancelar e aguardar normalmente.",
+    "Assista a um vídeo premiado para liberar um teste antes do intervalo de 30 minutos. A recompensa é concedida após a confirmação de conclusão. Você pode cancelar e aguardar normalmente.",
   "test.reward.watch": "Assistir",
   "test.reward.wait": "Aguarde...",
   "test.reward.unavailable":
@@ -637,6 +638,7 @@ const ptBR = {
   "test.answerIncorrect": "Errou. Resposta certa: {word}",
   "test.saving": "Salvando resultado...",
   "test.result": "Ver resultado",
+  "test.finish": "Finalizar e ver desempenho",
   "test.continue": "Continuar",
   "test.confirm": "Confirmar",
   "test.perfect": "Perfeito!",

@@ -47,10 +47,30 @@ if 'getRewardedInterstitialVersion' not in source:
             }
         });''')
     activity.write_text(source, encoding='utf-8')
-    build_file = root / 'app/build.gradle'
-    build = build_file.read_text(encoding='utf-8')
-    build = build.replace('versionCode 2', 'versionCode 3').replace("versionName '1.0.1'", "versionName '1.0.2'")
-    build_file.write_text(build, encoding='utf-8')
-    print('Updated Android reward bridge and version to 1.0.2 (3).')
+    print('Updated Android reward bridge with server-side verification.')
 else:
     print('Android reward bridge already updated.')
+
+# Keep the existing JavaScript method/event names compatible with published web clients.
+# The production unit is Rewarded, which must use RewardedAd, not RewardedInterstitialAd.
+source = activity.read_text(encoding='utf-8')
+if 'import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAd;' in source:
+    startup_guard = 'if (!activityResumed || startupAdShowing || startupAdShownThisForeground || isFinishing()) {'
+    reward_guard = 'if (rewardedAdInProgress || isFinishing()) {'
+    pause_guard = 'if (!startupAdShowing) {'
+    for expected in (startup_guard, reward_guard, pause_guard):
+        assert source.count(expected) == 1, 'Unexpected ad lifecycle; review the Android source.'
+    source = source.replace('com.google.android.gms.ads.rewardedinterstitial.', 'com.google.android.gms.ads.rewarded.')
+    source = source.replace('RewardedInterstitialAd', 'RewardedAd')
+    source = source.replace(startup_guard, 'if (!activityResumed || startupAdShowing || startupAdShownThisForeground\n                || rewardedAdInProgress || isFinishing()) {')
+    source = source.replace(reward_guard, 'if (rewardedAdInProgress || startupAdShowing || !activityResumed || isFinishing()) {')
+    source = source.replace(pause_guard, 'if (!startupAdShowing && !rewardedAdInProgress) {')
+    source = source.replace('Rewarded interstitial failed', 'Rewarded ad failed')
+    source = source.replace('"Rewarded ad failed to show: " + error.getMessage()', '"Rewarded ad failed to show: " + error')
+    source = source.replace('"Rewarded ad failed to load: " + error.getMessage()', '"Rewarded ad failed to load: " + error')
+    activity.write_text(source, encoding='utf-8')
+    print('Updated ad loader to RewardedAd and prevented overlapping fullscreen ads.')
+elif 'import com.google.android.gms.ads.rewarded.RewardedAd;' in source:
+    print('Rewarded ad format already updated.')
+else:
+    raise SystemExit('Unknown rewarded ad implementation; review the Android source.')

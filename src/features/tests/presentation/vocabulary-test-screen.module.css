@@ -261,7 +261,8 @@
 }
 
 .intro,
-.locked {
+.locked,
+.result {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -271,19 +272,22 @@
 }
 
 .intro h1,
-.locked h1 {
+.locked h1,
+.result h1 {
   margin: 12px 0 6px;
   font-size: 26px;
   font-weight: 900;
 }
 
 .intro p,
-.locked p {
+.locked p,
+.result p {
   color: var(--muted);
 }
 
 .intro .primaryButton,
-.locked .primaryButton {
+.locked .primaryButton,
+.result .primaryButton {
   margin-top: 18px;
 }
 
@@ -300,6 +304,52 @@
 
 .lockIcon {
   background: rgba(28, 176, 246, 0.12);
+}
+
+.trophy {
+  font-size: 80px;
+}
+
+.score {
+  color: var(--green);
+  font-size: 56px;
+  font-weight: 900;
+}
+
+.resultStats {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.resultStats div {
+  flex: 1;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--line);
+}
+
+.resultStats strong,
+.resultStats span {
+  display: block;
+}
+
+.resultStats strong {
+  font-size: 22px;
+}
+
+.resultStats span {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.cooldown {
+  margin-top: 24px;
+  font-weight: 800;
 }
 
 .error {

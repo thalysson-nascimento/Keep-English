@@ -7,12 +7,22 @@ const keysSchema = z.object({
   keys: z.array(z.object({ keyId: z.number().int(), pem: z.string() })),
 });
 const rewardSchema = z.object({
-  custom_data: z.string().uuid(),
+  custom_data: z.union([z.string().uuid(), z.literal("")]).optional(),
   transaction_id: z.string().min(1).max(256),
   ad_unit: z.string().min(1).max(128),
   reward_amount: z.coerce.number().positive(),
   timestamp: z.coerce.number().int().positive(),
 });
+
+export function isAllowedAdmobRewardUnit(
+  adUnit: string,
+  configuredUnit: string,
+): boolean {
+  // SSV sends the numeric unit ID; configuration uses the full SDK ad unit ID.
+  const match = /^ca-app-pub-\d{16}\/(\d+)$/.exec(configuredUnit);
+  if (!match) return false;
+  return adUnit === configuredUnit || adUnit === match[1];
+}
 
 export async function getAdmobPublicKey(keyId: number): Promise<string | null> {
   const response = await fetch(
