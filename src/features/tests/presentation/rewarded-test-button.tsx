@@ -2,9 +2,11 @@
 
 import { useRef, useState } from "react";
 import { z } from "zod";
-import { useRouter } from "next/navigation";
 import { useI18n } from "@/shared/i18n/locale-provider";
-import { requestApiJson } from "@/shared/lib/api-client";
+import {
+  notifyAccountDataChanged,
+  requestApiJson,
+} from "@/shared/lib/api-client";
 import {
   isRewardedAdSupported,
   showRewardedAd,
@@ -32,10 +34,11 @@ async function waitForVerification(requestId: string): Promise<boolean> {
 
 export function RewardedTestButton({ onGranted }: { onGranted?: () => void }) {
   const { t } = useI18n();
-  const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const busy = useRef(false);
   const [isWatching, setIsWatching] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isGranted, setIsGranted] = useState(false);
   const [error, setError] = useState("");
 
   async function watch() {
@@ -57,15 +60,17 @@ export function RewardedTestButton({ onGranted }: { onGranted?: () => void }) {
           setError(t("test.reward.incomplete"));
           return;
         }
+        dialog.current?.close();
         if (!(await waitForVerification(request.requestId))) {
           setError(t("test.reward.pending"));
           return;
         }
       }
-      // The destination loads access from the server, not from the native event.
       dialog.current?.close();
-      if (onGranted) onGranted();
-      else router.push("/teste");
+      setIsGranted(true);
+      // Refresh access from the server; a native reward alone cannot unlock tests.
+      notifyAccountDataChanged();
+      onGranted?.();
     } catch {
       setError(t("test.reward.failed"));
     } finally {
@@ -74,22 +79,28 @@ export function RewardedTestButton({ onGranted }: { onGranted?: () => void }) {
     }
   }
 
+  if (isGranted) return null;
+
   return (
     <>
       <button
         className={styles.trigger}
+        disabled={isWatching}
         type="button"
         onClick={() => {
           setError("");
           dialog.current?.showModal();
+          setIsDialogOpen(true);
         }}
       >
-        {t("test.reward.open")}
+        {isWatching ? t("test.reward.wait") : t("test.reward.open")}
       </button>
+      {!isDialogOpen && error && <p role="alert">{error}</p>}
       <dialog
         ref={dialog}
         className={styles.dialog}
         aria-label={t("test.reward.title")}
+        onClose={() => setIsDialogOpen(false)}
         onCancel={(event) => {
           if (busy.current) event.preventDefault();
         }}

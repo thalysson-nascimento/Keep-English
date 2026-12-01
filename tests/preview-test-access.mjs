@@ -1,0 +1,178 @@
+// Real dashboards and reward dialog; only HTTP, Android SDK and Next adapters are fixtures.
+import { build } from "esbuild";
+import { createServer } from "node:http";
+import { resolve } from "node:path";
+
+const port = 8769;
+const result = await build({
+  stdin: {
+    contents: `import { createRoot } from 'react-dom/client';
+      import { HomeScreen } from './src/features/home/presentation/home-screen';
+      import { TestsScreen } from './src/features/tests/presentation/tests-screen';
+      import { VocabularyTestScreen } from './src/features/tests/presentation/vocabulary-test-screen';
+      import { LocaleProvider } from './src/shared/i18n/locale-provider';
+      import { checkTestAccessFlow } from './tests/test-access-flow.browser.mjs';
+      import './src/app/globals.css';
+      const mode = new URLSearchParams(location.search).get('mode');
+      const screen = location.pathname === '/teste' ? <VocabularyTestScreen />
+        : mode === 'home' ? <HomeScreen /> : <TestsScreen />;
+      createRoot(document.getElementById('root')).render(
+        <LocaleProvider locale="pt-BR">{screen}</LocaleProvider>);
+      void checkTestAccessFlow();`,
+    loader: "tsx",
+    resolveDir: resolve("."),
+  },
+  outfile: "preview.js",
+  bundle: true,
+  write: false,
+  jsx: "automatic",
+  plugins: [
+    {
+      name: "navigation-and-audio-fixtures",
+      setup(builder) {
+        builder.onResolve(
+          { filter: /^next\/(navigation|link)$/ },
+          ({ path }) => ({ path, namespace: "fixtures" }),
+        );
+        builder.onResolve({ filter: /infrastructure\/test-audio$/ }, () => ({
+          path: "audio",
+          namespace: "fixtures",
+        }));
+        builder.onLoad({ filter: /.*/, namespace: "fixtures" }, ({ path }) => {
+          if (path === "next/link")
+            return {
+              contents:
+                "export default function Link(props) { return <a {...props} />; }",
+              loader: "jsx",
+              resolveDir: resolve("."),
+            };
+          if (path === "audio")
+            return {
+              contents:
+                "export const playCorrectAnswerSound = async () => {}; export const speakTestWord = () => {};",
+            };
+          return {
+            contents:
+              "const router = { replace: url => location.replace(url), push: url => location.assign(url) }; export const useRouter = () => router;",
+          };
+        });
+      },
+    },
+  ],
+});
+const script = result.outputFiles.find((file) => file.path.endsWith(".js"));
+const css = result.outputFiles.find((file) => file.path.endsWith(".css"));
+const states = new Map();
+const word = {
+  id: "cm000000000000000000000001",
+  word: "apple",
+  translation: "maçã",
+  example: null,
+  createdAt: new Date().toISOString(),
+};
+const previousTest = Date.now();
+createServer((request, response) => {
+  const url = new URL(request.url, `http://127.0.0.1:${port}`);
+  if (url.pathname === "/preview.js") {
+    response.setHeader("Content-Type", "application/javascript");
+    return response.end(script.contents);
+  }
+  if (url.pathname === "/preview.css") {
+    response.setHeader("Content-Type", "text/css");
+    return response.end(css.contents);
+  }
+  const mode = new URL(request.headers.referer || url).searchParams.get("mode");
+  const state = states.get(mode) || { granted: false, polls: 0 };
+  states.set(mode, state);
+  const access = {
+    unlimitedTests: false,
+    cooldownBypass: state.granted,
+    wordCount: 1,
+    goal: 1,
+    todayWords: 1,
+    lastTestAt: previousTest,
+    now: Date.now(),
+  };
+  if (url.pathname.startsWith("/api/")) {
+    response.setHeader("Content-Type", "application/json");
+    if (url.pathname === "/api/tests/reward") {
+      if (request.method === "POST") {
+        state.granted = mode === "already-granted";
+        return response.end(
+          JSON.stringify({
+            requestId: "00000000-0000-4000-8000-000000000001",
+            granted: state.granted,
+          }),
+        );
+      }
+      if (mode === "verification-error") {
+        response.statusCode = 503;
+        return response.end(JSON.stringify({ error: "Unavailable" }));
+      }
+      state.polls += 1;
+      state.granted = mode !== "delayed" || state.polls > 1;
+      return response.end(
+        JSON.stringify({ status: state.granted ? "granted" : "pending" }),
+      );
+    }
+    if (url.pathname === "/api/home")
+      return response.end(
+        JSON.stringify({
+          unlimitedTests: false,
+          cooldownBypass: state.granted,
+          greetingPeriod: "morning",
+          goalReached: true,
+          total: 1,
+          today: 1,
+          week: 1,
+          streak: 1,
+          goal: 1,
+          goalActive: true,
+          latestCompletedGoal: 1,
+          days: Array.from({ length: 7 }, (_, i) => ({
+            date: `2026-11-${24 + i}`,
+            count: 1,
+            goal: 1,
+            hit: true,
+          })),
+          recentWords: [word],
+          lastTestAt: previousTest,
+          now: Date.now(),
+        }),
+      );
+    if (url.pathname === "/api/tests/session")
+      return response.end(
+        JSON.stringify({
+          ...access,
+          words: [word],
+          questions: [{ ...word, options: null }],
+        }),
+      );
+    if (url.pathname === "/api/tests")
+      return response.end(
+        JSON.stringify({
+          total: 1,
+          bestScore: 100,
+          averageScore: 100,
+          latestScore: 100,
+          records: [
+            {
+              id: "cm000000000000000000000002",
+              score: 1,
+              total: 1,
+              completedAt: previousTest,
+            },
+          ],
+          access,
+        }),
+      );
+    response.statusCode = 404;
+    return response.end("{}");
+  }
+  response.setHeader("Content-Type", "text/html; charset=utf-8");
+  response.end(
+    `<!doctype html><html lang="pt-BR"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/preview.css"></head><body><div id="root"></div><script src="/preview.js"></script></body></html>`,
+  );
+}).listen(port, "127.0.0.1", () =>
+  console.log(`Access flow preview: http://127.0.0.1:${port}`),
+);

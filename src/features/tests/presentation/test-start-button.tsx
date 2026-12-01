@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   formatTestCountdown,
@@ -50,9 +49,9 @@ export function TestStartButton({ access }: TestStartButtonProps) {
           {t("testOverview.testAction")}
         </button>
       ) : (
-        <Link className={styles.testButton} href="/teste">
+        <a className={styles.testButton} href="/teste">
           {t("testOverview.testAction")}
-        </Link>
+        </a>
       )}
       <p aria-live="polite" className={styles.testHint}>
         {hint}

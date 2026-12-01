@@ -123,8 +123,32 @@ createServer(async (request, response) => {
   if (url.pathname === "/testes") {
     response.setHeader("Content-Type", "text/html; charset=utf-8");
     return response.end(
-      `<h1>Desempenho — destino simulado</h1><p>Resultados gravados: ${completionCount}</p>`,
+      `<h1>Desempenho — destino simulado</h1><p>Resultados gravados: ${completionCount}</p>
+       <script>
+         const mode = sessionStorage.getItem('vocabulary-test-finished');
+         if (mode === 'history') {
+           const entries = navigation.entries();
+           const previous = entries[navigation.currentEntry.index - 1];
+           const returnsToOrigin = previous && new URL(previous.url).pathname === '/history-origin';
+           const hasCompletedTest = entries.some(entry => new URL(entry.url).pathname === '/teste');
+           document.body.dataset.testResult = returnsToOrigin && !hasCompletedTest ? 'passed' : 'failed';
+           document.body.dataset.history = JSON.stringify(entries.map(entry => entry.url));
+         } else document.body.dataset.testResult = mode ? 'passed' : 'failed';
+       </script>`,
     );
+  }
+  if (url.pathname === "/history-origin") {
+    response.setHeader("Content-Type", "text/html; charset=utf-8");
+    return response.end(`<h1>Antes do teste</h1><script>
+      addEventListener('pageshow', () => {
+        if (sessionStorage.getItem('vocabulary-test-finished') === 'history') {
+          document.body.dataset.testResult = 'passed';
+        } else {
+          history.pushState(null, '', '/teste?check=1&mode=history');
+          location.reload();
+        }
+      });
+    </script>`);
   }
   response.setHeader("Content-Type", "text/html; charset=utf-8");
   response.end(

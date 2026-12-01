@@ -117,7 +117,6 @@ export function VocabularyTestScreen() {
 
 function VocabularyTest({ data }: VocabularyTestScreenProps) {
   const { t } = useI18n();
-  const router = useRouter();
   const [now, setNow] = useState(data.now);
   const [hasStarted, setHasStarted] = useState(false);
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -293,7 +292,10 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
           </p>
           <button
             className={styles.primaryButton}
-            onClick={() => router.replace("/testes")}
+            onClick={() => {
+              // Discard the completed document and its cached test state.
+              window.location.replace("/testes");
+            }}
             type="button"
           >
             {t("test.finish")}

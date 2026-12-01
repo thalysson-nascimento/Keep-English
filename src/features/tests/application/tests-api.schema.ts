@@ -15,6 +15,7 @@ export const testsOverviewResponseSchema = z.object({
   records: z.array(testRecordSchema),
   access: z.object({
     unlimitedTests: z.boolean().default(false),
+    cooldownBypass: z.boolean(),
     wordCount: z.number().int().nonnegative(),
     goal: z.number().int().positive().nullable(),
     todayWords: z.number().int().nonnegative(),

@@ -23,6 +23,7 @@ export interface TestsOverviewData {
     lastTestAt: number | null;
     now: number;
     unlimitedTests: boolean;
+    cooldownBypass: boolean;
   };
 }
 
@@ -66,6 +67,10 @@ export async function getTestsOverviewData(
     })),
     access: {
       unlimitedTests,
+      cooldownBypass:
+        !unlimitedTests && results[0]
+          ? await testsRepository.findRewardForTest(results[0].completedAt, now)
+          : false,
       wordCount,
       goal: goalData.dailyGoal?.goal ?? null,
       todayWords: goalData.todayWords,

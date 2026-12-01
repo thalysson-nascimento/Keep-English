@@ -274,6 +274,7 @@ function HomeDashboard({
     {
       goal: initialData.latestCompletedGoal,
       unlimitedTests: initialData.unlimitedTests,
+      cooldownBypass: initialData.cooldownBypass,
       todayWords: initialData.today,
       wordCount: initialData.total,
       lastTestAt,
@@ -407,9 +408,9 @@ function HomeDashboard({
 
       <div className={styles.testRow}>
         {testLockReason === null ? (
-          <Link className={styles.testButton} href="/teste">
+          <a className={styles.testButton} href="/teste">
             {t("home.test.start")}
-          </Link>
+          </a>
         ) : (
           <button className={styles.testButton} disabled type="button">
             {t("home.test.start")}

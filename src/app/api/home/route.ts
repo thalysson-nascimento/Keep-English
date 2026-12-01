@@ -29,6 +29,10 @@ export async function GET(request: Request) {
   return Response.json({
     ...home,
     unlimitedTests: entitlements.unlimitedTests,
+    cooldownBypass:
+      !entitlements.unlimitedTests && lastTestAt
+        ? await testsRepository.findRewardForTest(lastTestAt, now)
+        : false,
     lastTestAt: lastTestAt?.getTime() ?? null,
     now: now.getTime(),
   });

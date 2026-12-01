@@ -7,6 +7,7 @@ import { testsOverviewResponseSchema } from "@/features/tests/application/tests-
 import {
   ApiRequestError,
   requestApiJson,
+  subscribeToAccountDataChanged,
 } from "@/shared/lib/api-client";
 import { getIntlLocale } from "@/shared/i18n/config";
 import { useI18n } from "@/shared/i18n/locale-provider";
@@ -215,12 +216,14 @@ export function TestsScreen() {
 
   useEffect(() => {
     const controller = new AbortController();
+    const unsubscribe = subscribeToAccountDataChanged(() =>
+      setRetry((current) => current + 1),
+    );
 
-    void requestApiJson(
-      "/api/tests",
-      testsOverviewResponseSchema,
-      { cache: "no-store", signal: controller.signal },
-    )
+    void requestApiJson("/api/tests", testsOverviewResponseSchema, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
       .then(setData)
       .catch((requestError: unknown) => {
         if (controller.signal.aborted) {
@@ -238,7 +241,10 @@ export function TestsScreen() {
         setError(true);
       });
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      unsubscribe();
+    };
   }, [retry, router]);
 
   if (data) {

@@ -81,12 +81,9 @@ export async function checkVocabularyTestFlow() {
       !document.body.dataset.destination,
       "Summary must remain visible before finishing",
     );
+    sessionStorage.setItem("vocabulary-test-finished", mode);
     button("Finalizar e ver desempenho").click();
-    assert(
-      document.body.dataset.destination === "/testes",
-      "Finish must navigate to performance",
-    );
-    document.body.dataset.testResult = "passed";
+    // The destination verifies a real document replacement and Back navigation.
   } catch (error) {
     document.body.dataset.testResult = "failed";
     const details = document.createElement("pre");

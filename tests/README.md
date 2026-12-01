@@ -25,7 +25,16 @@ Em outro terminal, execute a regressão em Chrome headless (use `CHROME_PATH` pa
 node --test tests/vocabulary-test-flow.test.mjs
 ```
 
-Verifica o resumo antes da navegação, o botão para `/testes`, a nota recebida do servidor, nova tentativa após falha de gravação e preservação da mensagem de intervalo. A prévia em `http://127.0.0.1:8768` também permite inspeção visual. Esses testes não gravam no banco nem carregam anúncios reais.
+Verifica o resumo antes da navegação, a substituição real do documento ao abrir `/testes`, o Voltar sem retornar ao resultado finalizado, a nota recebida do servidor, nova tentativa após falha de gravação e preservação da mensagem de intervalo. A prévia em `http://127.0.0.1:8768` também permite inspeção visual. Esses testes não gravam no banco nem carregam anúncios reais.
+
+Para conferir a liberação por recompensa na tela inicial e no desempenho:
+
+```text
+node tests/preview-test-access.mjs
+node --test tests/test-access-flow.test.mjs
+```
+
+Execute o segundo comando em outro terminal. Os componentes reais usam respostas HTTP e ponte Android simuladas. Os cenários verificam fechamento do modal, atualização do acesso sem navegação automática, desaparecimento do botão de anúncio, início de uma sessão nova, confirmação atrasada, recompensa já verificada, vídeo incompleto e falhas de anúncio/verificação. O botão permanece bloqueado até a confirmação do servidor.
 
 ## Anúncios recompensados
 
