@@ -10,6 +10,14 @@ export function createPrismaTestsRepository(userId: string): TestsRepository {
   const prisma = getPrismaClient();
 
   return {
+    async getTotalCorrectAnswers(): Promise<number> {
+      const result = await prisma.vocabularyTest.aggregate({
+        where: { userId },
+        _sum: { score: true },
+      });
+      return result._sum.score ?? 0;
+    },
+
     findAll(): Promise<StoredVocabularyTestResult[]> {
       return prisma.vocabularyTest.findMany({
         where: { userId },

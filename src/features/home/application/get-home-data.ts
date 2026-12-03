@@ -1,12 +1,14 @@
 import type { WordsRepository } from "@/features/words/application/words-repository";
 import type { Word } from "@/features/words/domain/word";
-import type { DailyGoalsRepository } from "./daily-goals-repository";
+import type { TestsRepository } from "@/features/tests/application/tests-repository";
+import { getStudyXp } from "@/features/home/domain/experience";
 import {
   getDateKey,
   getDateStart,
   getHourInTimeZone,
   shiftDateKey,
 } from "@/features/home/domain/home-date";
+import type { DailyGoalsRepository } from "./daily-goals-repository";
 
 const defaultGoal = 5;
 
@@ -138,20 +140,21 @@ export async function getHomeData(
 
 export async function getHomeHeaderData(
   wordsRepository: WordsRepository,
-  goalsRepository: DailyGoalsRepository,
+  testsRepository: TestsRepository,
   now: Date = new Date(),
 ): Promise<HomeHeaderData> {
   const todayKey = getDateKey(now);
-  const [createdAt, xp] = await Promise.all([
+  const [createdAt, wordCount, correctAnswers] = await Promise.all([
     wordsRepository.findCreatedSince(
       getDateStart(shiftDateKey(todayKey, -365)),
     ),
-    goalsRepository.getTotalXp(),
+    wordsRepository.getCount(),
+    testsRepository.getTotalCorrectAnswers(),
   ]);
 
   return {
     streak: getCurrentStreak(countWordsByDay(createdAt), todayKey),
-    xp,
+    xp: getStudyXp(wordCount, correctAnswers),
   };
 }
 

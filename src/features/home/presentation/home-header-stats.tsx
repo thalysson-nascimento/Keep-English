@@ -67,17 +67,17 @@ export function HomeHeaderStats() {
   }
 
   return (
-    <div
-      className={styles.headerStats}
-      aria-label={t("home.header.progress")}
-    >
+    <div className={styles.headerStats} aria-label={t("home.header.progress")}>
       <span className={styles.streakStat}>
         <span aria-hidden="true">🔥</span>
         {stats.streak}
       </span>
-      <span className={styles.xpStat}>
+      <span className={styles.xpStat} title={t("home.header.totalXp")}>
         <span aria-hidden="true">✦</span>
-        {stats.xp} XP
+        <span className={styles.xpValue}>
+          <span>{stats.xp} XP</span>
+          <small>{t("home.header.total")}</small>
+        </span>
       </span>
     </div>
   );

@@ -1,5 +1,13 @@
 # Verificação da exclusão de conta
 
+## XP total e ranking semanal
+
+```text
+node --import ./scripts/with-project-variables.mjs --import ./tests/server-only-hook.mjs --import tsx --test tests/experience.integration.test.ts
+```
+
+Usa duas contas descartáveis no PostgreSQL para verificar a regra de 10 XP por palavra e 5 XP por acerto. Confere o total histórico no cabeçalho, os últimos sete dias no ranking, o limite de datas no fuso do app, a sequência, o isolamento entre contas e a atualização após adicionar/excluir palavras e concluir testes. Bônus históricos de metas não entram nesse cálculo. A limpeza se restringe às contas criadas pelo teste.
+
 ## Assinatura Google Play
 
 ```text

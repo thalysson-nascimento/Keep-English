@@ -84,13 +84,15 @@ Palavra repetida **não é salva nem contabilizada** (nem no total, nem na meta,
 - **Sequência atual:** número de dias consecutivos com **pelo menos 1 palavra** salva, terminando hoje. Se hoje ainda não tem palavra, a contagem começa **por ontem** (a sequência não "quebra" até o dia acabar).
 - **Maior sequência:** maior série de dias consecutivos com pelo menos 1 palavra em todo o histórico.
 
-### 3.4 Pontos (XP) do ranking
+### 3.4 Pontos (XP)
 
 ```
 pontos do dia = 10 × palavras novas do dia  +  5 × acertos em testes do dia
 ```
 
 O ranking é **semanal**, usando os **últimos 7 dias incluindo hoje**.
+
+O cabeçalho usa a mesma regra e exibe o **XP total acumulado**: 10 × palavras salvas + 5 × acertos em todos os testes concluídos. Por isso, o total do cabeçalho pode ser maior que o ranking semanal. Os registros históricos de bônus de metas não são somados a esse XP. Excluir uma palavra remove seus 10 XP, seguindo a mesma regra do ranking.
 
 ---
 
@@ -99,7 +101,7 @@ O ranking é **semanal**, usando os **últimos 7 dias incluindo hoje**.
 ### 4.1 Cabeçalho
 
 - Logotipo de texto "keep english" em verde.
-- À direita, duas pílulas: **🔥 sequência atual** (laranja) e **📘 total de palavras** (azul).
+- À direita, duas pílulas: **🔥 sequência atual** (laranja) e **✦ XP acumulado**, com o rótulo **Total**.
 
 ### 4.2 Saudação
 

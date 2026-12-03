@@ -9,6 +9,7 @@ export interface StoredVocabularyTestResult extends VocabularyTestResult {
 }
 
 export interface TestsRepository {
+  getTotalCorrectAnswers(): Promise<number>;
   findAll(): Promise<StoredVocabularyTestResult[]>;
   findLatestCompletion(): Promise<Date | null>;
   findRewardForTest(completedAt: Date, now: Date): Promise<boolean>;

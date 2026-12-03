@@ -80,6 +80,19 @@
   white-space: nowrap;
 }
 
+.xpValue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  line-height: 1.1;
+}
+
+.xpValue small {
+  font-size: 10px;
+  font-weight: 700;
+}
+
 .brand:focus-visible,
 .navigationLink:focus-visible {
   outline: 3px solid var(--blue);

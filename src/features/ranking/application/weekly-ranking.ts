@@ -3,6 +3,7 @@ import {
   getDateStart,
   shiftDateKey,
 } from "@/features/home/domain/home-date";
+import { getStudyXp } from "@/features/home/domain/experience";
 import type { RankingRepository } from "./ranking-repository";
 
 export interface WeeklyRankingEntry {
@@ -58,7 +59,12 @@ export async function getWeeklyRanking(
 
   for (const word of words) {
     if (word.userId) {
-      addPoints(pointsByUser, word.userId, getDateKey(word.createdAt), 10);
+      addPoints(
+        pointsByUser,
+        word.userId,
+        getDateKey(word.createdAt),
+        getStudyXp(1, 0),
+      );
     }
   }
 
@@ -68,7 +74,7 @@ export async function getWeeklyRanking(
         pointsByUser,
         test.userId,
         getDateKey(test.completedAt),
-        test.score * 5,
+        getStudyXp(0, test.score),
       );
     }
   }

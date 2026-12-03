@@ -32,15 +32,6 @@ export function createPrismaDailyGoalsRepository(
       });
     },
 
-    async getTotalXp(): Promise<number> {
-      const result = await prisma.dailyGoalCompletion.aggregate({
-        where: { userId },
-        _sum: { xp: true },
-      });
-
-      return result._sum.xp ?? 0;
-    },
-
     async save(dateKey, goal) {
       await prisma.dailyGoal.upsert({
         where: { userId_dateKey: { userId, dateKey } },
