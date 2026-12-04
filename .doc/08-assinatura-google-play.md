@@ -50,6 +50,16 @@ Use US$ 4,99 como referência para gerar preços nos demais mercados e revise os
 
 Não mude o aplicativo inteiro para pago: a compra é uma assinatura dentro do app gratuito.
 
+## Compras reais após a validação
+
+O código Android usa o produto de produção `keep_english_premium` e o plano `monthly`, consultando preço e checkout na Google Play. Não existe uma chave de "modo teste" a ser trocada no código. Com a versão publicada e o plano ativo, usuários que não são testadores de licença fazem compras reais pelos meios de pagamento normais.
+
+O teste sem cobrança é definido pela conta Google utilizada na Play Store. Para que uma conta cadastrada deixe de ser testadora, abra **Gerenciar conta → Configurações de apps do Google Play → Configurações de monetização → Teste de licença**, remova o e-mail da lista selecionada (ou desmarque a lista, quando todos devam sair) e salve. Confira qual conta aparece na janela de compra.
+
+A conta de publicação é sempre considerada testadora licenciada. Para validar uma cobrança real nesse caso, use outra conta Google, fora das listas de teste de licença, com o app publicado instalado pela Play Store. Uma assinatura já criada como teste não se transforma em uma cobrança real; a compra real é uma nova transação no fluxo normal da loja.
+
+Essa distinção segue a [documentação de testes do Play Billing](https://developer.android.com/google/play/billing/test) e a [configuração de testadores de licença](https://support.google.com/googleplay/android-developer/answer/6062777?hl=pt-BR).
+
 ## Google Cloud e acesso à API
 
 Além da Play Console, o servidor precisa de acesso à Google Play Developer API:

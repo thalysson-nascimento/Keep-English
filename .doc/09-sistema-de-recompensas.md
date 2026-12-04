@@ -35,6 +35,8 @@ Cada tentativa é idempotente. Reenviar a mesma sessão devolve o resultado pers
 
 `test-result.tsx` apresenta três estrelas, classificação, percentual, acertos/erros, XP adicional e progresso da recompensa acumulada. Em repetições, diferencia a classificação atual do melhor resultado e explica quando não houve XP adicional.
 
+O header exibe a sequência e o XP total. O contador de estrelas fica disponível no perfil e no ranking de estrelas, além do resultado da prova.
+
 Os arquivos independentes `public/images/rewards/star-earned.svg`, `star-empty.svg` e `star-sparkles.svg` foram desenhados como vetores para manter nitidez e permitir animação por elemento. Estrelas entram em sequência; XP e barra têm animações próprias. `prefers-reduced-motion` remove essas animações. Cores e superfícies acompanham os temas do app.
 
 **Continuar** e **X** usam `window.location.replace('/testes')`. A repetição confirmada também substitui o documento por `/teste?retry=<prova>`. Assim, a tela de resultado é retirada do histórico de navegação e não reaparece ao usar Voltar ou o gesto equivalente. Abaixo de 100%, usuários gratuitos veem o modal de anúncio antes da repetição imediata; assinantes repetem diretamente.
