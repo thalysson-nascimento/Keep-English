@@ -177,7 +177,6 @@ const en = {
   "history.reward":
     "Best: {stars} stars · {xp} XP · {attempts} attempts · goal {goal}",
   "history.legacy": "Previous test · before star rewards",
-  "home.header.total": "Total",
   "home.header.totalXp": "Total accumulated XP",
   "words.summary.aria": "Saved words summary",
   "words.summary.label": "WORDS SAVED",
@@ -580,7 +579,6 @@ const ptBR = {
   "history.reward":
     "Melhor: {stars} estrelas · {xp} XP · {attempts} tentativas · meta {goal}",
   "history.legacy": "Prova anterior ao sistema de estrelas",
-  "home.header.total": "Total",
   "home.header.totalXp": "XP total acumulado",
   "words.summary.aria": "Resumo das palavras salvas",
   "words.summary.label": "PALAVRAS SALVAS",

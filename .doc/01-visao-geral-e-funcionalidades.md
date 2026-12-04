@@ -97,7 +97,7 @@ O ranking também oferece **Estrelas** e **XP semanal** (últimos sete dias incl
 ### 4.1 Cabeçalho
 
 - Logotipo de texto "keep english" em verde.
-- À direita, duas pílulas: **🔥 sequência atual** (laranja) e **✦ XP acumulado**, com o rótulo **Total**.
+- À direita, duas pílulas: **🔥 sequência atual** (laranja) e **✦ XP acumulado**, exibindo apenas o valor e a unidade XP.
 
 ### 4.2 Saudação
 

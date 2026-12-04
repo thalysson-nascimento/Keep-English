@@ -74,10 +74,7 @@ export function HomeHeaderStats() {
       </span>
       <span className={styles.xpStat} title={t("home.header.totalXp")}>
         <span aria-hidden="true">✦</span>
-        <span className={styles.xpValue}>
-          <span>{stats.xp} XP</span>
-          <small>{t("home.header.total")}</small>
-        </span>
+        {stats.xp} XP
       </span>
     </div>
   );
