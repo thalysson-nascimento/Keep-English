@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { useI18n } from "@/shared/i18n/locale-provider";
 import {
@@ -32,7 +32,17 @@ async function waitForVerification(requestId: string): Promise<boolean> {
   return false;
 }
 
-export function RewardedTestButton({ onGranted }: { onGranted?: () => void }) {
+export function RewardedTestButton({
+  onGranted,
+  label,
+  className,
+  icon,
+}: {
+  onGranted?: () => void;
+  label?: string;
+  className?: string;
+  icon?: ReactNode;
+}) {
   const { t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const busy = useRef(false);
@@ -84,7 +94,7 @@ export function RewardedTestButton({ onGranted }: { onGranted?: () => void }) {
   return (
     <>
       <button
-        className={styles.trigger}
+        className={className ?? styles.trigger}
         disabled={isWatching}
         type="button"
         onClick={() => {
@@ -93,7 +103,8 @@ export function RewardedTestButton({ onGranted }: { onGranted?: () => void }) {
           setIsDialogOpen(true);
         }}
       >
-        {isWatching ? t("test.reward.wait") : t("test.reward.open")}
+        {icon}
+        {isWatching ? t("test.reward.wait") : (label ?? t("test.reward.open"))}
       </button>
       {!isDialogOpen && error && <p role="alert">{error}</p>}
       <dialog

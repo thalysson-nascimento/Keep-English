@@ -3,7 +3,6 @@ import {
   getDateStart,
   shiftDateKey,
 } from "@/features/home/domain/home-date";
-import { getStudyXp } from "@/features/home/domain/experience";
 import type { RankingRepository } from "./ranking-repository";
 
 export interface WeeklyRankingEntry {
@@ -14,7 +13,13 @@ export interface WeeklyRankingEntry {
   total: number;
   days: number[];
   isCurrentUser: boolean;
+  xp: number;
+  stars: number;
+  perfectTests: number;
+  baseline: number;
 }
+
+export type RankingMode = "xp" | "stars" | "weekly";
 
 export interface WeeklyRankingPage {
   items: WeeklyRankingEntry[];
@@ -39,6 +44,7 @@ export async function getWeeklyRanking(
   repository: RankingRepository,
   currentUserId: string,
   now: Date = new Date(),
+  mode: RankingMode = "xp",
 ): Promise<WeeklyRanking> {
   const todayKey = getDateKey(now);
   const firstDayKey = shiftDateKey(todayKey, -6);
@@ -46,10 +52,9 @@ export async function getWeeklyRanking(
     shiftDateKey(firstDayKey, index),
   );
   const firstDay = getDateStart(firstDayKey);
-  const [users, words, tests] = await Promise.all([
+  const [users, rewards] = await Promise.all([
     repository.findUsers(),
-    repository.findWordsCreatedSince(firstDay),
-    repository.findTestsCompletedSince(firstDay),
+    repository.findRewardsCreatedSince(firstDay),
   ]);
   const pointsByUser = new Map<string, Map<string, number>>();
 
@@ -57,26 +62,13 @@ export async function getWeeklyRanking(
     pointsByUser.set(user.id, new Map());
   }
 
-  for (const word of words) {
-    if (word.userId) {
-      addPoints(
-        pointsByUser,
-        word.userId,
-        getDateKey(word.createdAt),
-        getStudyXp(1, 0),
-      );
-    }
-  }
-
-  for (const test of tests) {
-    if (test.userId) {
-      addPoints(
-        pointsByUser,
-        test.userId,
-        getDateKey(test.completedAt),
-        getStudyXp(0, test.score),
-      );
-    }
+  for (const reward of rewards) {
+    addPoints(
+      pointsByUser,
+      reward.userId,
+      getDateKey(reward.createdAt),
+      mode === "stars" ? reward.stars : reward.xp,
+    );
   }
 
   const entries = users
@@ -86,10 +78,18 @@ export async function getWeeklyRanking(
         return dailyPoints?.get(key) ?? 0;
       });
 
+      const weeklyTotal = days.reduce((sum, points) => sum + points, 0);
+      const total =
+        mode === "weekly"
+          ? weeklyTotal
+          : mode === "stars"
+            ? user.stars
+            : user.xp;
       return {
         ...user,
         rank: 0,
-        total: days.reduce((sum, points) => sum + points, 0),
+        total,
+        baseline: total - weeklyTotal,
         days,
         isCurrentUser: user.id === currentUserId,
       };
@@ -97,8 +97,10 @@ export async function getWeeklyRanking(
     .sort(
       (a, b) =>
         b.total - a.total ||
-        Number(b.isCurrentUser) - Number(a.isCurrentUser) ||
-        a.name.localeCompare(b.name),
+        (mode === "stars"
+          ? b.xp - a.xp || b.perfectTests - a.perfectTests
+          : 0) ||
+        a.id.localeCompare(b.id),
     )
     .map((entry, index) => ({ ...entry, rank: index + 1 }));
 

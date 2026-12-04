@@ -1,11 +1,8 @@
 import { z } from "zod";
 import { getSessionFromHeaders } from "@/core/auth/session";
 import { getUserEntitlements } from "@/features/billing/infrastructure/billing-service";
-import { createPrismaDailyGoalsRepository } from "@/features/home/infrastructure/prisma-daily-goals-repository";
-import { completeVocabularyTest } from "@/features/tests/application/complete-vocabulary-test";
 import { maxVocabularyTestQuestionCount } from "@/features/tests/domain/vocabulary-test";
-import { createPrismaTestsRepository } from "@/features/tests/infrastructure/prisma-tests-repository";
-import { createPrismaWordsRepository } from "@/features/words/infrastructure/prisma-words-repository";
+import { createPrismaStudyExamRepository } from "@/features/tests/infrastructure/prisma-study-exam-repository";
 
 const answersSchema = z
   .array(
@@ -16,6 +13,10 @@ const answersSchema = z
   )
   .min(1)
   .max(maxVocabularyTestQuestionCount);
+const submissionSchema = z.object({
+  sessionId: z.string().uuid(),
+  answers: answersSchema,
+});
 
 export async function POST(request: Request) {
   const session = await getSessionFromHeaders(request.headers);
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
     return Response.json({ status: "invalid" }, { status: 400 });
   }
 
-  const parsedBody = answersSchema.safeParse(body);
+  const parsedBody = submissionSchema.safeParse(body);
 
   if (!parsedBody.success) {
     return Response.json({ status: "invalid" }, { status: 400 });
@@ -43,11 +44,9 @@ export async function POST(request: Request) {
 
   const userId = session.user.id;
   const entitlements = await getUserEntitlements(userId);
-  const result = await completeVocabularyTest(
-    parsedBody.data,
-    createPrismaWordsRepository(userId),
-    createPrismaDailyGoalsRepository(userId),
-    createPrismaTestsRepository(userId),
+  const result = await createPrismaStudyExamRepository(userId).complete(
+    parsedBody.data.sessionId,
+    parsedBody.data.answers,
     new Date(),
     entitlements.unlimitedTests,
   );

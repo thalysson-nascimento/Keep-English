@@ -352,3 +352,26 @@
     animation: none;
   }
 }
+.filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.filters button {
+  flex: 1;
+  padding: 10px 8px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 800;
+}
+.filters button[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--blue-d);
+}
+.filters button:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}

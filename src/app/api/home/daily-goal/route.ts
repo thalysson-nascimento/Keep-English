@@ -18,7 +18,10 @@ export async function POST(request: Request) {
   const session = await getSessionFromHeaders(request.headers);
 
   if (!session) {
-    return Response.json({ error: "Autenticação necessária." }, { status: 401 });
+    return Response.json(
+      { error: "Autenticação necessária." },
+      { status: 401 },
+    );
   }
 
   let body: unknown;
@@ -38,24 +41,12 @@ export async function POST(request: Request) {
   const userId = session.user.id;
   const wordsRepository = createPrismaWordsRepository(userId);
   const goalsRepository = createPrismaDailyGoalsRepository(userId);
-  const { todayKey, todayWords, dailyGoal } = await getGoalValidationData(
+  const { todayKey, dailyGoal } = await getGoalValidationData(
     wordsRepository,
     goalsRepository,
   );
   const selectedGoal = parsedBody.data.goal;
-  const isLocked =
-    (dailyGoal !== null && todayWords < dailyGoal.goal) ||
-    (dailyGoal === null && selectedGoal < todayWords) ||
-    (dailyGoal !== null && selectedGoal <= dailyGoal.goal);
-
-  if (isLocked) {
-    return Response.json(
-      { error: "A meta selecionada não está disponível." },
-      { status: 409 },
-    );
-  }
-
   await goalsRepository.save(todayKey, selectedGoal);
 
-  return Response.json({ status: "enabled" });
+  return Response.json({ status: dailyGoal ? "scheduled" : "enabled" });
 }

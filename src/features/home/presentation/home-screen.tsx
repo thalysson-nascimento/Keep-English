@@ -29,6 +29,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/shared/i18n/locale-provider";
 import styles from "./home-screen.module.css";
 import { RewardedTestButton } from "@/features/tests/presentation/rewarded-test-button";
+import { getDailyGoalReward } from "@/features/gamification/domain/study-rewards";
 
 interface HomeScreenProps {
   initialData: HomeApiData;
@@ -120,7 +121,7 @@ export function HomeScreen() {
       initialData={data}
       initialNow={data.now}
       lastTestAt={data.lastTestAt}
-      key={`${data.goalActive}-${data.today}-${data.goal}`}
+      key={`${data.goalActive}-${data.today}-${data.goal}-${data.pendingGoal}`}
     />
   );
 }
@@ -300,35 +301,26 @@ function HomeDashboard({
   const progressGoal = initialData.goalActive
     ? initialData.goal
     : (selectedGoal ?? 5);
-  const chartGoal =
-    dailyGoalReached && selectedGoal !== null ? selectedGoal : progressGoal;
+  const chartGoal = progressGoal;
   const progressPercent = Math.min(
     100,
     Math.round((initialData.today / progressGoal) * 100),
   );
   const canEnableGoal =
     selectedGoal !== null &&
-    !dailyGoalLocked &&
-    (dailyGoalReached
-      ? selectedGoal > initialData.goal && selectedGoal >= initialData.today
-      : selectedGoal >= initialData.today);
+    selectedGoal !== initialData.pendingGoal &&
+    (!initialData.goalActive || selectedGoal !== initialData.goal);
   const goalMessage = dailyGoalLocked
     ? t("home.goal.active", {
         goal: initialData.goal,
         remaining: initialData.goal - initialData.today,
       })
     : dailyGoalReached
-      ? initialData.goal === goalOptions[goalOptions.length - 1]
-        ? t("home.goal.maximum")
-        : t("home.goal.completed")
+      ? t("home.greeting.goalReached")
       : t("home.goal.choose");
-  const addWordLabel = !initialData.goalActive
-    ? t("home.add.defineGoal")
-    : dailyGoalReached
-      ? initialData.goal === goalOptions[goalOptions.length - 1]
-        ? t("home.add.goalReachedMax")
-        : t("home.add.chooseGoal")
-      : t("home.add.word");
+  const addWordLabel = initialData.goalActive
+    ? t("home.add.word")
+    : t("home.add.defineGoal");
   const visibleWords = query.trim()
     ? searchResults
     : [
@@ -424,13 +416,16 @@ function HomeDashboard({
         <h2 id="goal-title">{t("home.goal.title")}</h2>
         <div className={styles.card}>
           <p className={styles.goalPrompt}>{t("home.goal.prompt")}</p>
+          <p>
+            {initialData.dailyRewardXp > 0
+              ? t("home.goal.rewardEarned", { xp: initialData.dailyRewardXp })
+              : t("home.goal.reward", {
+                  xp: getDailyGoalReward(initialData.goal),
+                })}
+          </p>
           <div className={styles.goalOptions}>
             {goalOptions.map((goal) => {
-              const isLockedGoalOption =
-                dailyGoalLocked &&
-                goal !== initialData.goal &&
-                goal !== initialData.today;
-              const disabled = goal < initialData.today || isLockedGoalOption;
+              const disabled = isEnablingGoal;
 
               return (
                 <button
@@ -460,13 +455,18 @@ function HomeDashboard({
           >
             {isEnablingGoal
               ? t("home.goal.enabling")
-              : dailyGoalLocked
-                ? t("home.goal.enabled")
+              : initialData.goalActive
+                ? t("home.goal.schedule")
                 : t("home.goal.enable")}
           </button>
           <p aria-live="polite" className={styles.goalMessage}>
-            {goalMessage}
+            {initialData.pendingGoal
+              ? t("home.goal.scheduled", { goal: initialData.pendingGoal })
+              : goalMessage}
           </p>
+          {initialData.goalActive && (
+            <p className={styles.goalMessage}>{t("home.goal.tomorrow")}</p>
+          )}
         </div>
       </section>
 
@@ -587,7 +587,7 @@ function HomeDashboard({
       <div className={styles.fab}>
         <button
           aria-label={t("home.add.aria")}
-          disabled={!initialData.goalActive || dailyGoalReached}
+          disabled={!initialData.goalActive}
           onClick={() => setIsSheetOpen(true)}
           type="button"
         >

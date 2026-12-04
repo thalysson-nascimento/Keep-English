@@ -1,7 +1,6 @@
 import type { WordsRepository } from "@/features/words/application/words-repository";
 import type { Word } from "@/features/words/domain/word";
-import type { TestsRepository } from "@/features/tests/application/tests-repository";
-import { getStudyXp } from "@/features/home/domain/experience";
+import type { ProgressRepository } from "@/features/gamification/application/progress-repository";
 import {
   getDateKey,
   getDateStart,
@@ -20,6 +19,8 @@ export interface HomeDay {
 }
 
 export interface HomeData {
+  pendingGoal: number | null;
+  dailyRewardXp: number;
   greetingPeriod: "morning" | "afternoon" | "evening";
   goalReached: boolean;
   total: number;
@@ -36,6 +37,8 @@ export interface HomeData {
 export interface HomeHeaderData {
   streak: number;
   xp: number;
+  stars: number;
+  perfectTests: number;
 }
 
 function getGreetingPeriod(date: Date): HomeData["greetingPeriod"] {
@@ -102,28 +105,35 @@ export async function getHomeData(
   const todayKey = getDateKey(now);
   const firstDayKey = shiftDateKey(todayKey, -6);
   const activityStart = getDateStart(shiftDateKey(todayKey, -365));
-  const [total, recentWords, createdAt, goals, latestCompletion] =
+  const [total, recentWords, createdAt, goals, latestCompletion, activeToday] =
     await Promise.all([
       wordsRepository.getCount(),
       wordsRepository.findRecent(10),
       wordsRepository.findCreatedSince(activityStart),
       goalsRepository.findSince(firstDayKey),
       goalsRepository.findLatestCompletion(todayKey),
+      goalsRepository.findToday(todayKey),
     ]);
   const counts = countWordsByDay(createdAt);
   const goalByDay = new Map(goals.map(({ dateKey, goal }) => [dateKey, goal]));
   const today = counts.get(todayKey) ?? 0;
-  const activeGoal = goalByDay.get(todayKey);
+  const activeGoal = activeToday?.goal;
   const goal = activeGoal ?? defaultGoal;
+  let carriedGoal =
+    goals.filter((entry) => entry.dateKey <= firstDayKey).at(-1)?.goal ??
+    defaultGoal;
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = shiftDateKey(firstDayKey, index);
     const count = counts.get(date) ?? 0;
-    const dayGoal = goalByDay.get(date) ?? defaultGoal;
+    const dayGoal = goalByDay.get(date) ?? carriedGoal;
+    carriedGoal = dayGoal;
 
     return { date, count, goal: dayGoal, hit: count >= dayGoal };
   });
 
   return {
+    pendingGoal: goals.find((entry) => entry.dateKey > todayKey)?.goal ?? null,
+    dailyRewardXp: latestCompletion?.xp ?? 0,
     greetingPeriod: getGreetingPeriod(now),
     goalReached: today >= goal,
     total,
@@ -140,21 +150,20 @@ export async function getHomeData(
 
 export async function getHomeHeaderData(
   wordsRepository: WordsRepository,
-  testsRepository: TestsRepository,
+  progressRepository: ProgressRepository,
   now: Date = new Date(),
 ): Promise<HomeHeaderData> {
   const todayKey = getDateKey(now);
-  const [createdAt, wordCount, correctAnswers] = await Promise.all([
+  const [createdAt, progress] = await Promise.all([
     wordsRepository.findCreatedSince(
       getDateStart(shiftDateKey(todayKey, -365)),
     ),
-    wordsRepository.getCount(),
-    testsRepository.getTotalCorrectAnswers(),
+    progressRepository.getTotals(),
   ]);
 
   return {
     streak: getCurrentStreak(countWordsByDay(createdAt), todayKey),
-    xp: getStudyXp(wordCount, correctAnswers),
+    ...progress,
   };
 }
 

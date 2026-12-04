@@ -10,10 +10,12 @@ import { useI18n } from "@/shared/i18n/locale-provider";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import styles from "@/shared/components/app-shell.module.css";
+import { Star } from "lucide-react";
 
 const headerStatsSchema = z.object({
   streak: z.number().int().nonnegative(),
   xp: z.number().int().nonnegative(),
+  stars: z.number().int().nonnegative(),
 });
 
 type HeaderStats = z.infer<typeof headerStatsSchema>;
@@ -76,7 +78,12 @@ export function HomeHeaderStats() {
         <span aria-hidden="true">✦</span>
         <span className={styles.xpValue}>
           <span>{stats.xp} XP</span>
-          <small>{t("home.header.total")}</small>
+          <small>
+            {t("home.header.total")}{" "}
+            <span aria-label={t("progress.stars")}>
+              <Star size={11} fill="currentColor" /> {stats.stars}
+            </span>
+          </small>
         </span>
       </span>
     </div>

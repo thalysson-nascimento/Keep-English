@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { getSessionFromHeaders } from "@/core/auth/session";
 import { getGoalValidationData } from "@/features/home/application/get-home-data";
-import { getDailyGoalXp } from "@/features/home/domain/daily-goal";
-import { getDateStart } from "@/features/home/domain/home-date";
 import { createPrismaDailyGoalsRepository } from "@/features/home/infrastructure/prisma-daily-goals-repository";
 import { wordInputSchema } from "@/features/words/application/word-input.schema";
-import { createWord, getWordsPage } from "@/features/words/application/words-service";
+import {
+  createWord,
+  getWordsPage,
+} from "@/features/words/application/words-service";
 import { createPrismaWordsRepository } from "@/features/words/infrastructure/prisma-words-repository";
 
 const wordsQuerySchema = z.object({
@@ -18,7 +19,10 @@ export async function GET(request: Request) {
   const session = await getSessionFromHeaders(request.headers);
 
   if (!session) {
-    return Response.json({ error: "Autenticação necessária." }, { status: 401 });
+    return Response.json(
+      { error: "Autenticação necessária." },
+      { status: 401 },
+    );
   }
 
   const url = new URL(request.url);
@@ -46,7 +50,10 @@ export async function POST(request: Request) {
   const session = await getSessionFromHeaders(request.headers);
 
   if (!session) {
-    return Response.json({ error: "Autenticação necessária." }, { status: 401 });
+    return Response.json(
+      { error: "Autenticação necessária." },
+      { status: 401 },
+    );
   }
 
   let body: unknown;
@@ -66,21 +73,17 @@ export async function POST(request: Request) {
   const userId = session.user.id;
   const wordsRepository = createPrismaWordsRepository(userId);
   const goalsRepository = createPrismaDailyGoalsRepository(userId);
-  const goalData = await getGoalValidationData(wordsRepository, goalsRepository);
+  const goalData = await getGoalValidationData(
+    wordsRepository,
+    goalsRepository,
+  );
 
   if (!goalData.dailyGoal) {
     return Response.json({ status: "goal-required" }, { status: 409 });
   }
 
-  if (goalData.todayWords >= goalData.dailyGoal.goal) {
-    return Response.json({ status: "goal-reached" }, { status: 409 });
-  }
-
   const word = await createWord(wordsRepository, parsedBody.data, {
     dateKey: goalData.todayKey,
-    dayStart: getDateStart(goalData.todayKey),
-    goal: goalData.dailyGoal.goal,
-    xp: getDailyGoalXp(goalData.dailyGoal.goal),
   });
 
   if (!word) {

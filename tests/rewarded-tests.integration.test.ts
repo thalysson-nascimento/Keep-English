@@ -8,6 +8,9 @@ import { getTestLockReason } from "../src/features/tests/domain/vocabulary-test"
 import { createPrismaWordsRepository } from "../src/features/words/infrastructure/prisma-words-repository";
 import { createPrismaDailyGoalsRepository } from "../src/features/home/infrastructure/prisma-daily-goals-repository";
 import { getDateKey } from "../src/features/home/domain/home-date";
+import { getTestAccessData } from "../src/features/tests/application/get-test-access-data";
+import { createVocabularyQuestions } from "../src/features/tests/domain/vocabulary-test";
+import { createPrismaStudyExamRepository } from "../src/features/tests/infrastructure/prisma-study-exam-repository";
 import {
   confirmReward,
   createRewardRequest,
@@ -58,12 +61,24 @@ test(
           },
         }),
         prisma.dailyGoal.create({
-          data: { userId: ownerId, dateKey: getDateKey(now), goal: 1 },
+          data: { userId: ownerId, dateKey: getDateKey(now), goal: 3 },
+        }),
+        prisma.dailyGoalCompletion.create({
+          data: { userId: ownerId, dateKey: getDateKey(now), goal: 3, xp: 6 },
+        }),
+        prisma.word.createMany({
+          data: ["tree", "house"].map((word) => ({
+            userId: ownerId,
+            word,
+            wordKey: word,
+            translation: word,
+            translationKey: word,
+            createdAt: now,
+          })),
         }),
       ]);
       const request = await createRewardRequest(ownerId, previousTest);
       const owner = createPrismaTestsRepository(ownerId);
-      const other = createPrismaTestsRepository(otherId);
       const overview = () =>
         getTestsOverviewData(
           owner,
@@ -80,11 +95,15 @@ test(
       assert.equal(await owner.findRewardForTest(previousTest, now), false);
       assert.equal(await getRewardStatus(otherId, request.id, now), "pending");
       assert.equal(
-        await other.recordCompletion(
-          { score: 1, total: 1, completedAt: now },
-          previousTest,
-        ),
-        false,
+        (
+          await createPrismaStudyExamRepository(otherId).complete(
+            randomUUID(),
+            [],
+            now,
+            false,
+          )
+        ).status,
+        "invalid",
       );
       const transactionId = randomUUID();
       assert.equal(await confirmReward(request.id, transactionId, now), true);
@@ -107,17 +126,28 @@ test(
         ),
         false,
       );
+      const examRepository = createPrismaStudyExamRepository(ownerId);
+      const access = await getTestAccessData(
+        createPrismaWordsRepository(ownerId),
+        createPrismaDailyGoalsRepository(ownerId),
+        owner,
+        now,
+      );
+      const attempt = await examRepository.open(
+        access,
+        createVocabularyQuestions(access.words, 3),
+      );
+      assert.ok(attempt);
+      const answers = attempt.questions.map((question) => ({
+        wordId: question.id,
+        answer: question.word,
+      }));
       const results = await Promise.all([
-        owner.recordCompletion(
-          { score: 1, total: 1, completedAt: now },
-          previousTest,
-        ),
-        owner.recordCompletion(
-          { score: 1, total: 1, completedAt: now },
-          previousTest,
-        ),
+        examRepository.complete(attempt.sessionId, answers, now, false),
+        examRepository.complete(attempt.sessionId, answers, now, false),
       ]);
-      assert.equal(results.filter(Boolean).length, 1);
+      assert.ok(results.every((result) => result.status === "completed"));
+      assert.deepEqual(results[0], results[1]);
       assert.equal(
         await prisma.vocabularyTest.count({ where: { userId: ownerId } }),
         2,

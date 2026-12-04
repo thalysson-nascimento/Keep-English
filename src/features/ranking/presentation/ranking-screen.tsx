@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { formatOrdinal, getIntlLocale } from "@/shared/i18n/config";
 import { useI18n } from "@/shared/i18n/locale-provider";
 import styles from "./ranking-screen.module.css";
+import { subscribeToAccountDataChanged } from "@/shared/lib/api-client";
+import type { RankingMode } from "../application/weekly-ranking";
 
 const rankingEntrySchema = z.object({
   id: z.string(),
@@ -14,6 +16,10 @@ const rankingEntrySchema = z.object({
   total: z.number().int().nonnegative(),
   days: z.array(z.number().int().nonnegative()).length(7),
   isCurrentUser: z.boolean(),
+  xp: z.number().int().nonnegative(),
+  stars: z.number().int().nonnegative(),
+  perfectTests: z.number().int().nonnegative(),
+  baseline: z.number().int().nonnegative(),
 });
 const rankingPageSchema = z.object({
   items: z.array(rankingEntrySchema),
@@ -75,27 +81,28 @@ async function requestJson<TSchema extends z.ZodType>(
 }
 
 async function fetchRankingData(
+  mode: RankingMode,
   failureMessage: string,
   invalidMessage: string,
   signal?: AbortSignal,
 ): Promise<RankingData> {
   const [top, comparison, page] = await Promise.all([
     requestJson(
-      "/api/ranking/top",
+      `/api/ranking/top?mode=${mode}`,
       z.array(rankingEntrySchema),
       failureMessage,
       invalidMessage,
       signal,
     ),
     requestJson(
-      "/api/ranking/compare",
+      `/api/ranking/compare?mode=${mode}`,
       rankingComparisonSchema,
       failureMessage,
       invalidMessage,
       signal,
     ),
     requestJson(
-      `/api/ranking?offset=0&limit=${pageSize}`,
+      `/api/ranking?offset=0&limit=${pageSize}&mode=${mode}`,
       rankingPageSchema,
       failureMessage,
       invalidMessage,
@@ -123,8 +130,10 @@ function RankingChart({
 }) {
   const entries = [comparison.me, ...comparison.others];
   const cumulative = entries.map((entry) =>
-    entry.days.map((_, index) =>
-      entry.days.slice(0, index + 1).reduce((sum, points) => sum + points, 0),
+    entry.days.map(
+      (_, index) =>
+        entry.baseline +
+        entry.days.slice(0, index + 1).reduce((sum, points) => sum + points, 0),
     ),
   );
   const maximum = Math.max(10, ...cumulative.flat().map((points) => points));
@@ -244,10 +253,12 @@ function Podium({
   entries,
   locale,
   t,
+  unit,
 }: {
   entries: RankingEntry[];
   locale: "pt-BR" | "en";
   t: ReturnType<typeof useI18n>["t"];
+  unit: string;
 }) {
   const places = [2, 1, 3].map((rank) => ({
     rank,
@@ -287,7 +298,7 @@ function Podium({
               : t("ranking.emptyPlace")}
           </strong>
           <span>
-            {entry ? `${entry.total} XP` : t("ranking.noParticipant")}
+            {entry ? `${entry.total} ${unit}` : t("ranking.noParticipant")}
           </span>
           <div
             aria-label={formatOrdinal(locale, rank)}
@@ -304,9 +315,11 @@ function Podium({
 function RankingRow({
   entry,
   t,
+  mode,
 }: {
   entry: RankingEntry;
   t: ReturnType<typeof useI18n>["t"];
+  mode: RankingMode;
 }) {
   const medal = ["🥇", "🥈", "🥉"][entry.rank - 1];
 
@@ -327,15 +340,24 @@ function RankingRow({
             ? ` (${t("common.currentUser").toLowerCase()})`
             : ""}
         </strong>
-        <span>{t("ranking.week")}</span>
+        <span>
+          {mode === "stars"
+            ? `${entry.xp} XP`
+            : t(mode === "weekly" ? "ranking.week" : "ranking.total")}
+        </span>
       </div>
-      <strong className={styles.points}>{entry.total} XP</strong>
+      <strong className={styles.points}>
+        {entry.total} {mode === "stars" ? t("ranking.stars") : "XP"}
+      </strong>
     </div>
   );
 }
 
 export function RankingScreen() {
   const { locale, t } = useI18n();
+  const [mode, setMode] = useState<RankingMode>("xp");
+  const [refresh, setRefresh] = useState(0);
+  const revision = useRef(0);
   const [data, setData] = useState<RankingData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -347,6 +369,7 @@ export function RankingScreen() {
 
     try {
       const rankingData = await fetchRankingData(
+        mode,
         t("ranking.failed"),
         t("ranking.invalidResponse"),
         signal,
@@ -373,11 +396,14 @@ export function RankingScreen() {
   useEffect(() => {
     const controller = new AbortController();
     void fetchRankingData(
+      mode,
       t("ranking.failed"),
       t("ranking.invalidResponse"),
       controller.signal,
     )
-      .then(setData)
+      .then((result) => {
+        if (!controller.signal.aborted) setData(result);
+      })
       .catch((requestError: unknown) => {
         if (!controller.signal.aborted) {
           setError(
@@ -394,7 +420,17 @@ export function RankingScreen() {
       });
 
     return () => controller.abort();
-  }, [t]);
+  }, [t, mode, refresh]);
+
+  useEffect(
+    () =>
+      subscribeToAccountDataChanged(() => {
+        revision.current += 1;
+        setIsLoadingMore(false);
+        setRefresh((value) => value + 1);
+      }),
+    [],
+  );
 
   async function loadMore() {
     if (!data || isLoadingMore || !data.page.hasMore) {
@@ -403,14 +439,16 @@ export function RankingScreen() {
 
     setIsLoadingMore(true);
     setError(null);
+    const requestRevision = revision.current;
 
     try {
       const nextPage = await requestJson(
-        `/api/ranking?offset=${data.page.items.length}&limit=${pageSize}`,
+        `/api/ranking?offset=${data.page.items.length}&limit=${pageSize}&mode=${mode}`,
         rankingPageSchema,
         t("ranking.failed"),
         t("ranking.invalidResponse"),
       );
+      if (requestRevision !== revision.current) return;
       setData((current) =>
         current
           ? {
@@ -423,13 +461,14 @@ export function RankingScreen() {
           : current,
       );
     } catch (requestError) {
+      if (requestRevision !== revision.current) return;
       setError(
         requestError instanceof Error
           ? requestError.message
           : t("ranking.moreFailed"),
       );
     } finally {
-      setIsLoadingMore(false);
+      if (requestRevision === revision.current) setIsLoadingMore(false);
     }
   }
 
@@ -453,21 +492,56 @@ export function RankingScreen() {
   }
 
   const comparisonEntries = [data.comparison.me, ...data.comparison.others];
+  const unit = mode === "stars" ? t("ranking.stars") : "XP";
 
   return (
     <div className={styles.screen}>
+      <div
+        className={styles.filters}
+        role="group"
+        aria-label={t("navigation.ranking")}
+      >
+        {(["xp", "stars", "weekly"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={mode === value}
+            onClick={() => {
+              revision.current += 1;
+              setIsLoadingMore(false);
+              setIsLoading(true);
+              setError(null);
+              setMode(value);
+            }}
+            disabled={mode === value}
+          >
+            {t(
+              value === "xp"
+                ? "ranking.total"
+                : value === "stars"
+                  ? "ranking.stars"
+                  : "ranking.weekly",
+            )}
+          </button>
+        ))}
+      </div>
       <p className={styles.intro}>{t("ranking.intro")}</p>
       <section
         aria-label={t("ranking.podium")}
         className={`${styles.card} ${styles.podiumCard}`}
       >
-        <Podium entries={data.top} locale={locale} t={t} />
+        <Podium entries={data.top} locale={locale} t={t} unit={unit} />
       </section>
 
       <h1 className={styles.heading}>{t("ranking.yourPosition")}</h1>
       <section className={styles.card}>
         <p className={styles.positionMessage}>
-          {getPositionMessage(data.comparison, locale, t)}
+          {mode === "stars"
+            ? t("ranking.starPosition", {
+                rank: data.comparison.me.rank,
+                stars: data.comparison.me.stars,
+              })
+            : getPositionMessage(data.comparison, locale, t)}
         </p>
         <small className={styles.subheading}>
           {t("ranking.pointsThisWeek")}
@@ -492,7 +566,7 @@ export function RankingScreen() {
                   : entry.name.split(" ")[0]}
               </strong>
               <span>
-                {formatOrdinal(locale, entry.rank)} · {entry.total} XP
+                {formatOrdinal(locale, entry.rank)} · {entry.total} {unit}
               </span>
             </div>
           ))}
@@ -506,7 +580,7 @@ export function RankingScreen() {
       >
         {data.page.items.length > 0 ? (
           data.page.items.map((entry) => (
-            <RankingRow entry={entry} key={entry.id} t={t} />
+            <RankingRow entry={entry} key={entry.id} t={t} mode={mode} />
           ))
         ) : (
           <p className={styles.empty}>{t("ranking.empty")}</p>

@@ -8,6 +8,10 @@ export interface VocabularyTestRecord {
   score: number;
   total: number;
   completedAt: number;
+  stars: number | null;
+  xp: number | null;
+  attempts: number;
+  goal: number | null;
 }
 
 export interface TestsOverviewData {
@@ -46,6 +50,13 @@ export async function getTestsOverviewData(
   const percentages = results.map(({ score, total }) =>
     getPercentage(score, total),
   );
+  const seenExams = new Set<string>();
+  const history = results.filter((result) => {
+    const key = result.examId ?? result.id;
+    if (seenExams.has(key)) return false;
+    seenExams.add(key);
+    return true;
+  });
   const averageScore =
     percentages.length > 0
       ? Math.round(
@@ -59,11 +70,15 @@ export async function getTestsOverviewData(
     bestScore: percentages.length > 0 ? Math.max(...percentages) : null,
     averageScore,
     latestScore: percentages[0] ?? null,
-    records: results.map(({ id, score, total, completedAt }) => ({
+    records: history.map(({ id, score, total, completedAt, exam }) => ({
       id,
-      score,
+      score: exam?.bestScore ?? score,
       total,
       completedAt: completedAt.getTime(),
+      stars: exam?.bestStars ?? null,
+      xp: exam?.rewardedXp ?? null,
+      attempts: exam?.attemptCount ?? 1,
+      goal: exam?.goal ?? null,
     })),
     access: {
       unlimitedTests,

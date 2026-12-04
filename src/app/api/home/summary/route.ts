@@ -1,6 +1,6 @@
 import { getSessionFromHeaders } from "@/core/auth/session";
 import { getHomeHeaderData } from "@/features/home/application/get-home-data";
-import { createPrismaTestsRepository } from "@/features/tests/infrastructure/prisma-tests-repository";
+import { createPrismaProgressRepository } from "@/features/gamification/infrastructure/prisma-progress-repository";
 import { createPrismaWordsRepository } from "@/features/words/infrastructure/prisma-words-repository";
 
 export async function GET(request: Request) {
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   const userId = session.user.id;
   const summary = await getHomeHeaderData(
     createPrismaWordsRepository(userId),
-    createPrismaTestsRepository(userId),
+    createPrismaProgressRepository(userId),
   );
 
   return Response.json(summary);

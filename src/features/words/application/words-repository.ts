@@ -2,9 +2,6 @@ import type { NewWord, Word } from "@/features/words/domain/word";
 
 export interface GoalCompletionContext {
   dateKey: string;
-  dayStart: Date;
-  goal: number;
-  xp: number;
 }
 
 export interface WordsRepository {

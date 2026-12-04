@@ -4,10 +4,14 @@ import type { DailyGoalsRepository } from "@/features/home/application/daily-goa
 import type { TestsRepository } from "@/features/tests/application/tests-repository";
 import type { WordsRepository } from "@/features/words/application/words-repository";
 import type { ProfileRepository } from "./profile-repository";
+import type {
+  ProgressRepository,
+  StudyProgress,
+} from "@/features/gamification/application/progress-repository";
 
 const defaultDailyGoal = 5;
 
-export interface ProfileData {
+export interface ProfileData extends StudyProgress {
   name: string;
   email: string;
   avatar: string;
@@ -26,15 +30,17 @@ export async function getProfileData(
   wordsRepository: WordsRepository,
   goalsRepository: DailyGoalsRepository,
   testsRepository: TestsRepository,
+  progressRepository: ProgressRepository,
   now: Date = new Date(),
 ): Promise<ProfileData | null> {
-  const [user, savedWords, wordDates, todayGoal, testResults] =
+  const [user, savedWords, wordDates, todayGoal, testResults, progress] =
     await Promise.all([
       profileRepository.findById(userId),
       wordsRepository.getCount(),
       wordsRepository.findAllCreatedAt(),
       goalsRepository.findToday(getDateKey(now)),
       testsRepository.findAll(),
+      progressRepository.getTotals(),
     ]);
 
   if (!user) {
@@ -54,6 +60,7 @@ export async function getProfileData(
       : null;
 
   return {
+    ...progress,
     name: user.name,
     email: user.email,
     avatar: user.avatar,

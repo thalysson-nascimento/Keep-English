@@ -2,17 +2,24 @@
 import { build } from "esbuild";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
+import { readFile } from "node:fs/promises";
 
 const port = 8768;
 const result = await build({
   stdin: {
     contents: `import { createRoot } from 'react-dom/client';
       import { VocabularyTestScreen } from './src/features/tests/presentation/vocabulary-test-screen';
+      import { TestResult } from './src/features/tests/presentation/test-result';
       import { LocaleProvider } from './src/shared/i18n/locale-provider';
       import { checkVocabularyTestFlow } from './tests/vocabulary-test-flow.browser.mjs';
       import './src/app/globals.css';
+      const params = new URLSearchParams(location.search);
+      const stars = Number(params.get('stars') ?? 2);
+      const score = [10,15,18,20][stars];
+      const repeated = params.has('repeated');
+      const result = { status: 'completed', examId:'cm000000000000000000000002', score,total:20,goal:20,stars,bestStars:repeated ? 3 : stars,earnedStars:repeated ? 0 : stars,earnedXp:repeated ? 0 : [0,40,60,80][stars],rewardedXp:repeated ? 80 : [0,40,60,80][stars],maxXp:80,attempts:repeated ? 2 : 1,completedAt:Date.now() };
       createRoot(document.getElementById('root')).render(
-        <LocaleProvider locale="pt-BR"><VocabularyTestScreen /></LocaleProvider>
+        <LocaleProvider locale={params.get('locale') ?? 'pt-BR'}>{location.pathname === '/resultado' ? <TestResult result={result} unlimitedTests={params.has('premium')} /> : <VocabularyTestScreen />}</LocaleProvider>
       );
       if (new URLSearchParams(location.search).has('check')) void checkVocabularyTestFlow();`,
     loader: "tsx",
@@ -34,11 +41,22 @@ const result = await build({
           path: "link",
           namespace: "fixtures",
         }));
+        builder.onResolve({ filter: /^next\/image$/ }, () => ({
+          path: "image",
+          namespace: "fixtures",
+        }));
         builder.onResolve({ filter: /infrastructure\/test-audio$/ }, () => ({
           path: "audio",
           namespace: "fixtures",
         }));
         builder.onLoad({ filter: /.*/, namespace: "fixtures" }, ({ path }) => {
+          if (path === "image")
+            return {
+              contents:
+                "export default function Image({priority,...props}) { return <img {...props} />; }",
+              loader: "jsx",
+              resolveDir: resolve("."),
+            };
           if (path === "link")
             return {
               contents:
@@ -78,11 +96,19 @@ createServer(async (request, response) => {
     response.setHeader("Content-Type", "text/css");
     return response.end(css.contents);
   }
+  if (
+    /^\/images\/rewards\/star-(earned|empty|sparkles)\.svg$/.test(url.pathname)
+  ) {
+    response.setHeader("Content-Type", "image/svg+xml");
+    return response.end(await readFile(resolve("public", `.${url.pathname}`)));
+  }
   if (url.pathname === "/api/tests/session") {
     completionCount = 0;
     response.setHeader("Content-Type", "application/json");
     return response.end(
       JSON.stringify({
+        sessionId: "00000000-0000-4000-8000-000000000001",
+        examId: "cm000000000000000000000002",
         cooldownBypass: false,
         words: [word],
         goal: 1,
@@ -97,7 +123,7 @@ createServer(async (request, response) => {
     completionCount += 1;
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
-    const answers = JSON.parse(Buffer.concat(chunks).toString());
+    const { answers } = JSON.parse(Buffer.concat(chunks).toString());
     const mode = new URL(request.headers.referer).searchParams.get("mode");
     response.setHeader("Content-Type", "application/json");
     if (mode === "retry" && completionCount === 1) {
@@ -117,8 +143,38 @@ createServer(async (request, response) => {
         score,
         total: 1,
         completedAt: Date.now(),
+        examId: "cm000000000000000000000002",
+        goal: 5,
+        stars: score === 1 ? 3 : 0,
+        bestStars: score === 1 ? 3 : 0,
+        earnedStars: score === 1 ? 3 : 0,
+        earnedXp: score === 1 ? 20 : 0,
+        rewardedXp: score === 1 ? 20 : 0,
+        maxXp: 20,
+        attempts: 1,
       }),
     );
+  }
+  if (url.pathname === "/api/tests/reward") {
+    response.setHeader("Content-Type", "application/json");
+    return response.end(
+      JSON.stringify(
+        request.method === "POST"
+          ? {
+              requestId: "00000000-0000-4000-8000-000000000001",
+              granted: false,
+            }
+          : { status: "granted" },
+      ),
+    );
+  }
+  if (url.pathname === "/teste" && url.searchParams.has("retry")) {
+    response.setHeader("Content-Type", "text/html; charset=utf-8");
+    return response.end(`<h1>Nova tentativa</h1><script>
+      const entries = navigation.entries();
+      const stale = entries.some(entry => new URL(entry.url).pathname === '/resultado');
+      document.body.dataset.testResult = !stale && sessionStorage.getItem('result-retry') === 'confirmed' ? 'passed' : 'failed';
+    </script>`);
   }
   if (url.pathname === "/testes") {
     response.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -133,6 +189,8 @@ createServer(async (request, response) => {
            const hasCompletedTest = entries.some(entry => new URL(entry.url).pathname === '/teste');
            document.body.dataset.testResult = returnsToOrigin && !hasCompletedTest ? 'passed' : 'failed';
            document.body.dataset.history = JSON.stringify(entries.map(entry => entry.url));
+         } else if (mode?.startsWith('result-')) {
+           document.body.dataset.testResult = navigation.entries().some(entry => new URL(entry.url).pathname === '/resultado') ? 'failed' : 'passed';
          } else document.body.dataset.testResult = mode ? 'passed' : 'failed';
        </script>`,
     );

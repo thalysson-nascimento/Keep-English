@@ -10,20 +10,45 @@ export function createPrismaTestsRepository(userId: string): TestsRepository {
   const prisma = getPrismaClient();
 
   return {
-    async getTotalCorrectAnswers(): Promise<number> {
-      const result = await prisma.vocabularyTest.aggregate({
-        where: { userId },
-        _sum: { score: true },
-      });
-      return result._sum.score ?? 0;
-    },
-
-    findAll(): Promise<StoredVocabularyTestResult[]> {
-      return prisma.vocabularyTest.findMany({
+    async findAll(): Promise<StoredVocabularyTestResult[]> {
+      const tests = await prisma.vocabularyTest.findMany({
         where: { userId },
         orderBy: { completedAt: "desc" },
-        select: { id: true, score: true, total: true, completedAt: true },
+        select: {
+          id: true,
+          score: true,
+          total: true,
+          completedAt: true,
+          examId: true,
+          stars: true,
+          earnedXp: true,
+          exam: {
+            select: {
+              goal: true,
+              bestStars: true,
+              rewardedXp: true,
+              attemptCount: true,
+              tests: {
+                orderBy: { score: "desc" },
+                take: 1,
+                select: { score: true },
+              },
+            },
+          },
+        },
       });
+      return tests.map(({ exam, ...result }) => ({
+        ...result,
+        exam: exam
+          ? {
+              goal: exam.goal,
+              bestStars: exam.bestStars,
+              rewardedXp: exam.rewardedXp,
+              attemptCount: exam.attemptCount,
+              bestScore: exam.tests[0]?.score ?? result.score,
+            }
+          : null,
+      }));
     },
 
     async findLatestCompletion(): Promise<Date | null> {
@@ -48,29 +73,6 @@ export function createPrismaTestsRepository(userId: string): TestsRepository {
         select: { id: true },
       });
       return reward !== null;
-    },
-
-    async recordCompletion(result, rewardForTestAt): Promise<boolean> {
-      return prisma.$transaction(async (transaction) => {
-        if (rewardForTestAt) {
-          const consumed = await transaction.rewardedTestAccess.updateMany({
-            where: {
-              userId,
-              forTestAt: rewardForTestAt,
-              verifiedAt: { not: null },
-              consumedAt: null,
-              expiresAt: { gt: result.completedAt },
-            },
-            data: { consumedAt: result.completedAt },
-          });
-          if (consumed.count !== 1) return false;
-        }
-        await transaction.vocabularyTest.create({
-          data: { ...result, userId },
-          select: { id: true },
-        });
-        return true;
-      });
     },
   };
 }

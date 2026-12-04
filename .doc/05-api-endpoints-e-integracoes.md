@@ -583,7 +583,7 @@ Inicia um teste (não recebe corpo).
 Correção: compara `norm(answer)` com `norm(gabarito)`. Responder duas vezes a mesma pergunta → `409 TEST_FINISHED`/`ALREADY_ANSWERED`.
 
 ### 🔒 `POST /api/v1/tests/:id/finish`
-Exige todas as perguntas respondidas. Registra `finishedAt`, atualiza `DailyXp` (+5 por acerto) e inicia o intervalo de 30 min.
+O fluxo implementado está em [XP e estrelas](09-sistema-de-recompensas.md): `/api/tests/session` cria uma sessão persistida com questões e meta congeladas; `/api/tests/complete` recebe `{ sessionId, answers }`, valida as respostas no servidor e registra a tentativa, a melhoria de estrelas e a diferença positiva de XP em uma única transação. O saldo vem de `StudyReward`; não se concede mais +5 por acerto nas provas novas. Reenvios da mesma sessão devolvem o resultado persistido. Uma nova prova premiável pode ser criada depois dos 30 minutos; repetições explícitas preservam a prova original.
 ```json
 // 200
 {

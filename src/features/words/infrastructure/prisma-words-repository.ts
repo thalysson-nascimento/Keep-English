@@ -7,6 +7,10 @@ import type {
 } from "@/features/words/application/words-repository";
 import type { NewWord, Word } from "@/features/words/domain/word";
 import { getPrismaClient } from "@/core/database/prisma";
+import {
+  lockStudyAccount,
+  rewardDailyGoal,
+} from "@/features/gamification/infrastructure/study-transactions";
 
 const wordSelect = {
   id: true,
@@ -44,37 +48,31 @@ export function createPrismaWordsRepository(
       goalCompletion: GoalCompletionContext,
     ): Promise<Word | null> {
       try {
-        return await prisma.$transaction(async (transaction) => {
-          const record = await transaction.word.create({
-            data: { ...word, userId },
-            select: wordSelect,
-          });
-          const wordsCreatedToday = await transaction.word.count({
-            where: { userId, createdAt: { gte: goalCompletion.dayStart } },
-          });
-
-          if (wordsCreatedToday >= goalCompletion.goal) {
-            await transaction.dailyGoalCompletion.upsert({
-              where: {
-                userId_dateKey_goal: {
-                  userId,
-                  dateKey: goalCompletion.dateKey,
-                  goal: goalCompletion.goal,
-                },
-              },
-              create: {
-                dateKey: goalCompletion.dateKey,
-                goal: goalCompletion.goal,
-                xp: goalCompletion.xp,
-                userId,
-              },
-              update: {},
-              select: { id: true },
+        return await prisma.$transaction(
+          async (transaction) => {
+            await lockStudyAccount(transaction, userId);
+            const record = await transaction.word.create({
+              data: { ...word, userId },
+              select: wordSelect,
             });
-          }
+            // Read the active goal inside the transaction; browser-provided reward values are never trusted.
+            const activeGoal = await transaction.dailyGoal.findFirst({
+              where: { userId, dateKey: { lte: goalCompletion.dateKey } },
+              orderBy: { dateKey: "desc" },
+              select: { goal: true },
+            });
+            if (activeGoal)
+              await rewardDailyGoal(
+                transaction,
+                userId,
+                goalCompletion.dateKey,
+                activeGoal.goal,
+              );
 
-          return toWord(record);
-        });
+            return toWord(record);
+          },
+          { maxWait: 30000, timeout: 15000 },
+        );
       } catch (error) {
         if (
           error instanceof Prisma.PrismaClientKnownRequestError &&

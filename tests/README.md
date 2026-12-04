@@ -1,12 +1,13 @@
-# Verificação da exclusão de conta
+# Verificação do Keep English
 
-## XP total e ranking semanal
+## XP, estrelas e fonte única de progresso
 
 ```text
 node --import ./scripts/with-project-variables.mjs --import ./tests/server-only-hook.mjs --import tsx --test tests/experience.integration.test.ts
+node --import tsx --test tests/study-rewards.test.ts
 ```
 
-Usa duas contas descartáveis no PostgreSQL para verificar a regra de 10 XP por palavra e 5 XP por acerto. Confere o total histórico no cabeçalho, os últimos sete dias no ranking, o limite de datas no fuso do app, a sequência, o isolamento entre contas e a atualização após adicionar/excluir palavras e concluir testes. Bônus históricos de metas não entram nesse cálculo. A limpeza se restringe às contas criadas pelo teste.
+Usa um schema PostgreSQL temporário e isolado, com contas descartáveis, para aplicar as migrações e validar a preservação do saldo anterior, metas com recompensa única, alterações para o próximo dia, repetição com diferença positiva, sessões idempotentes/concorrentes, nova prova premiável após 30 minutos, histórico agrupado e saldo idêntico no header e no ranking. Também verifica estrelas sem atribuição retroativa e exclusão em cascata. As contas reais não são usadas. Os testes de domínio cobrem todos os limiares, a tabela oficial completa, valores inválidos, poucas questões, desempates e mudança de dia no fuso do app. Consulte `.doc/09-sistema-de-recompensas.md` para as regras e a migração.
 
 ## Assinatura Google Play
 
@@ -33,7 +34,7 @@ Em outro terminal, execute a regressão em Chrome headless (use `CHROME_PATH` pa
 node --test tests/vocabulary-test-flow.test.mjs
 ```
 
-Verifica o resumo antes da navegação, a substituição real do documento ao abrir `/testes`, o Voltar sem retornar ao resultado finalizado, a nota recebida do servidor, nova tentativa após falha de gravação e preservação da mensagem de intervalo. A prévia em `http://127.0.0.1:8768` também permite inspeção visual. Esses testes não gravam no banco nem carregam anúncios reais.
+Verifica os quatro resultados por estrelas, SVGs, animação da barra, resumo antes da navegação, X/Continuar com substituição real do documento e histórico sem resultado finalizado, nota confirmada pelo servidor, falha de gravação, intervalo, repetição com modal de anúncio e repetição Premium sem anúncio. A prévia `http://127.0.0.1:8768/resultado?stars=2` permite inspeção visual; adicione `locale=en`, `premium=1` ou `repeated=1` para os outros estados. A emulação usa viewport móvel real. Esses testes não gravam no banco nem carregam anúncios reais.
 
 Para conferir a liberação por recompensa na tela inicial e no desempenho:
 

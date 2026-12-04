@@ -29,9 +29,14 @@ import { useI18n } from "@/shared/i18n/locale-provider";
 import { useRouter } from "next/navigation";
 import styles from "./vocabulary-test-screen.module.css";
 import { RewardedTestButton } from "./rewarded-test-button";
+import { TestResult } from "./test-result";
 
 interface VocabularyTestScreenProps {
-  data: TestAccessData & { questions: VocabularyQuestion[] };
+  data: TestAccessData & {
+    questions: VocabularyQuestion[];
+    sessionId: string | null;
+    examId: string | null;
+  };
 }
 
 interface SubmittedAnswer {
@@ -61,16 +66,20 @@ function getCompletionError(
 export function VocabularyTestScreen() {
   const { t } = useI18n();
   const router = useRouter();
-  const [data, setData] = useState<
-    (TestAccessData & { questions: VocabularyQuestion[] }) | null
-  >(null);
+  const [data, setData] = useState<VocabularyTestScreenProps["data"] | null>(
+    null,
+  );
   const [hasError, setHasError] = useState(false);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
 
-    void requestApiJson("/api/tests/session", testSessionResponseSchema, {
+    const retryExamId = new URL(window.location.href).searchParams.get("retry");
+    const endpoint = retryExamId
+      ? `/api/tests/session?retry=${encodeURIComponent(retryExamId)}`
+      : "/api/tests/session";
+    void requestApiJson(endpoint, testSessionResponseSchema, {
       cache: "no-store",
       signal: controller.signal,
     })
@@ -218,7 +227,10 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
       const response = await fetch("/api/tests/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(nextAnswers),
+        body: JSON.stringify({
+          sessionId: data.sessionId,
+          answers: nextAnswers,
+        }),
       });
       const result = testCompletionResultSchema.safeParse(
         await response.json().catch(() => null),
@@ -249,59 +261,8 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
   }
 
   if (completedTest) {
-    const percentage = Math.round(
-      (completedTest.score / completedTest.total) * 100,
-    );
-    const remaining = getTestCooldownRemaining(completedTest.completedAt, now);
-
     return (
-      <div className={styles.screen}>
-        <section aria-label={t("test.result")} className={styles.result}>
-          <div aria-hidden="true" className={styles.trophy}>
-            {percentage >= 80 ? "🏆" : percentage >= 50 ? "👏" : "💪"}
-          </div>
-          <h1>
-            {percentage === 100
-              ? t("test.perfect")
-              : percentage >= 60
-                ? t("test.wellDone")
-                : t("test.keepPracticing")}
-          </h1>
-          <strong className={styles.score}>
-            {completedTest.score}/{completedTest.total}
-          </strong>
-          <p>{t("test.scoreMessage", { percentage })}</p>
-          <div className={styles.resultStats}>
-            <div>
-              <strong>{completedTest.score}</strong>
-              <span>{t("test.correct")}</span>
-            </div>
-            <div>
-              <strong>{completedTest.total - completedTest.score}</strong>
-              <span>{t("test.incorrect")}</span>
-            </div>
-            <div>
-              <strong>{percentage}%</strong>
-              <span>{t("test.score")}</span>
-            </div>
-          </div>
-          <p className={styles.cooldown}>
-            {data.unlimitedTests
-              ? t("test.premiumReady")
-              : t("test.nextIn", { time: formatTestCountdown(remaining) })}
-          </p>
-          <button
-            className={styles.primaryButton}
-            onClick={() => {
-              // Discard the completed document and its cached test state.
-              window.location.replace("/testes");
-            }}
-            type="button"
-          >
-            {t("test.finish")}
-          </button>
-        </section>
-      </div>
+      <TestResult result={completedTest} unlimitedTests={data.unlimitedTests} />
     );
   }
 
@@ -415,7 +376,9 @@ function VocabularyTest({ data }: VocabularyTestScreenProps) {
           ×
         </Link>
         <span>{t("test.title")}</span>
-        <span className={styles.liveScore}>⭐ {correctAnswers}</span>
+        <span className={styles.liveScore} aria-label={t("test.correct")}>
+          {correctAnswers}/{data.questions.length}
+        </span>
       </header>
       <div
         aria-label={t("test.progress", {

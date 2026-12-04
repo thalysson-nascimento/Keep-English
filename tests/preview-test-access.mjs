@@ -31,7 +31,7 @@ const result = await build({
       name: "navigation-and-audio-fixtures",
       setup(builder) {
         builder.onResolve(
-          { filter: /^next\/(navigation|link)$/ },
+          { filter: /^next\/(navigation|link|image)$/ },
           ({ path }) => ({ path, namespace: "fixtures" }),
         );
         builder.onResolve({ filter: /infrastructure\/test-audio$/ }, () => ({
@@ -39,6 +39,13 @@ const result = await build({
           namespace: "fixtures",
         }));
         builder.onLoad({ filter: /.*/, namespace: "fixtures" }, ({ path }) => {
+          if (path === "next/image")
+            return {
+              contents:
+                "export default function Image({priority,...props}) { return <img {...props} />; }",
+              loader: "jsx",
+              resolveDir: resolve("."),
+            };
           if (path === "next/link")
             return {
               contents:
@@ -88,8 +95,8 @@ createServer((request, response) => {
     unlimitedTests: false,
     cooldownBypass: state.granted,
     wordCount: 1,
-    goal: 1,
-    todayWords: 1,
+    goal: 3,
+    todayWords: 3,
     lastTestAt: previousTest,
     now: Date.now(),
   };
@@ -123,12 +130,12 @@ createServer((request, response) => {
           greetingPeriod: "morning",
           goalReached: true,
           total: 1,
-          today: 1,
+          today: 3,
           week: 1,
           streak: 1,
-          goal: 1,
+          goal: 3,
           goalActive: true,
-          latestCompletedGoal: 1,
+          latestCompletedGoal: 3,
           days: Array.from({ length: 7 }, (_, i) => ({
             date: `2026-11-${24 + i}`,
             count: 1,
@@ -144,6 +151,8 @@ createServer((request, response) => {
       return response.end(
         JSON.stringify({
           ...access,
+          sessionId: "00000000-0000-4000-8000-000000000001",
+          examId: "cm000000000000000000000002",
           words: [word],
           questions: [{ ...word, options: null }],
         }),

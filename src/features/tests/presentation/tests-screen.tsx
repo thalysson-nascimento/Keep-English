@@ -13,6 +13,7 @@ import { getIntlLocale } from "@/shared/i18n/config";
 import { useI18n } from "@/shared/i18n/locale-provider";
 import styles from "./tests-screen.module.css";
 import { TestStartButton } from "./test-start-button";
+import { Star } from "lucide-react";
 
 type Translator = ReturnType<typeof useI18n>["t"];
 
@@ -182,7 +183,15 @@ function TestsOverview({ data }: { data: TestsOverviewData }) {
                 return (
                   <li className={styles.historyItem} key={record.id}>
                     <span aria-hidden="true" className={styles.resultIcon}>
-                      {getResultIcon(percentage)}
+                      {record.stars === null ? (
+                        getResultIcon(percentage)
+                      ) : (
+                        <Star
+                          size={24}
+                          fill={record.stars > 0 ? "#FFA707" : "none"}
+                          color={record.stars > 0 ? "#BC7E14" : "currentColor"}
+                        />
+                      )}
                     </span>
                     <div className={styles.resultDescription}>
                       <strong>
@@ -194,6 +203,16 @@ function TestsOverview({ data }: { data: TestsOverviewData }) {
                       <span>
                         {formatDateTime(record.completedAt, intlLocale, t)}
                       </span>
+                      <small>
+                        {record.stars === null
+                          ? t("history.legacy")
+                          : t("history.reward", {
+                              stars: record.stars,
+                              xp: record.xp ?? 0,
+                              attempts: record.attempts,
+                              goal: record.goal ?? 5,
+                            })}
+                      </small>
                     </div>
                     <strong className={styles.percentage}>{percentage}%</strong>
                   </li>

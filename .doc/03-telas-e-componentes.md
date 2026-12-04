@@ -303,7 +303,7 @@ Cores das barras: verde (≥ 80 %), azul (60–79 %), laranja (< 60 %). Ícones 
 ## 6. Ranking (🏆)
 
 ```
-🏆 Ranking semanal: 10 pontos por palavra nova e 5 por acerto no teste. ...
+Conclua metas diárias e melhore seus resultados nas provas para conquistar XP e estrelas.
 
 ┌──────────────────────────────────────┐   ← cartão sem padding inferior
 │              👑                      │

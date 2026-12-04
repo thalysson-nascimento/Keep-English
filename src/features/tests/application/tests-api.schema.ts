@@ -5,6 +5,10 @@ const testRecordSchema = z.object({
   score: z.number().int().nonnegative(),
   total: z.number().int().positive(),
   completedAt: z.number().int(),
+  stars: z.number().int().min(0).max(3).nullable().default(null),
+  xp: z.number().int().nonnegative().nullable().default(null),
+  attempts: z.number().int().positive().default(1),
+  goal: z.number().int().positive().nullable().default(null),
 });
 
 export const testsOverviewResponseSchema = z.object({
@@ -25,6 +29,8 @@ export const testsOverviewResponseSchema = z.object({
 });
 
 export const testSessionResponseSchema = z.object({
+  sessionId: z.string().uuid().nullable(),
+  examId: z.string().cuid().nullable(),
   unlimitedTests: z.boolean().default(false),
   cooldownBypass: z.boolean(),
   words: z.array(
@@ -53,6 +59,15 @@ export const testCompletionResponseSchema = z.object({
   score: z.number().int().nonnegative(),
   total: z.number().int().positive(),
   completedAt: z.number().int(),
+  examId: z.string().cuid(),
+  goal: z.number().int().positive(),
+  stars: z.number().int().min(0).max(3),
+  bestStars: z.number().int().min(0).max(3),
+  earnedStars: z.number().int().min(0).max(3),
+  earnedXp: z.number().int().nonnegative(),
+  rewardedXp: z.number().int().nonnegative(),
+  maxXp: z.number().int().positive(),
+  attempts: z.number().int().positive(),
 });
 
 export const testCompletionResultSchema = z.discriminatedUnion("status", [

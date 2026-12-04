@@ -9,6 +9,7 @@ import { SubscriptionCard } from "@/features/billing/presentation/subscription-c
 import { getIntlLocale } from "@/shared/i18n/config";
 import { useI18n } from "@/shared/i18n/locale-provider";
 import styles from "./profile-screen.module.css";
+import { Star, Trophy, Zap } from "lucide-react";
 
 const profileSchema = z.object({
   name: z.string(),
@@ -21,11 +22,25 @@ const profileSchema = z.object({
   completedTests: z.number().int().nonnegative(),
   averageScore: z.number().int().min(0).max(100).nullable(),
   dailyGoal: z.number().int().positive(),
+  xp: z.number().int().nonnegative(),
+  stars: z.number().int().nonnegative(),
+  perfectTests: z.number().int().nonnegative(),
 });
 
 type ProfileData = z.infer<typeof profileSchema>;
 
 const profileStats = [
+  { key: "xp", icon: <Zap size={24} />, label: "progress.xp" },
+  {
+    key: "stars",
+    icon: <Star size={24} fill="#FFA707" color="#BC7E14" />,
+    label: "progress.stars",
+  },
+  {
+    key: "perfectTests",
+    icon: <Trophy size={24} />,
+    label: "progress.perfectTests",
+  },
   { key: "savedWords", icon: "📘", label: "profile.savedWords" },
   { key: "currentStreak", icon: "🔥", label: "profile.currentStreak" },
   { key: "longestStreak", icon: "🏅", label: "profile.longestStreak" },

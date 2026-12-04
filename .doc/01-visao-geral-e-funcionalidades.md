@@ -86,13 +86,9 @@ Palavra repetida **não é salva nem contabilizada** (nem no total, nem na meta,
 
 ### 3.4 Pontos (XP)
 
-```
-pontos do dia = 10 × palavras novas do dia  +  5 × acertos em testes do dia
-```
+O cabeçalho e o ranking principal exibem o **mesmo XP acumulado**, somado de um único registro de recompensas confirmado no servidor. Palavras avulsas não concedem XP. Concluir a meta diária concede `meta × 2` XP uma vez por dia; provas concedem de zero a `meta × 4` XP conforme suas estrelas. O XP anterior é preservado, e excluir palavras não remove recompensas já conquistadas.
 
-O ranking é **semanal**, usando os **últimos 7 dias incluindo hoje**.
-
-O cabeçalho usa a mesma regra e exibe o **XP total acumulado**: 10 × palavras salvas + 5 × acertos em todos os testes concluídos. Por isso, o total do cabeçalho pode ser maior que o ranking semanal. Os registros históricos de bônus de metas não são somados a esse XP. Excluir uma palavra remove seus 10 XP, seguindo a mesma regra do ranking.
+O ranking também oferece **Estrelas** e **XP semanal** (últimos sete dias incluindo hoje). As regras completas, o fluxo de repetição e a migração estão em [Sistema de recompensas](09-sistema-de-recompensas.md).
 
 ---
 
@@ -295,7 +291,7 @@ Mostra a pontuação "X/N", "Você acertou Y% das palavras" e três quadros (Ace
 
 ## 9. Funcionalidade — Aba Ranking
 
-Texto de abertura: "🏆 Ranking semanal: 10 pontos por palavra nova e 5 por acerto no teste." (no protótipo, completa com o aviso de que os demais jogadores são exemplo).
+Texto de abertura: "Conclua metas diárias e melhore seus resultados nas provas para conquistar XP e estrelas." O filtro padrão usa XP total, igual ao cabeçalho; os filtros complementares exibem estrelas e XP semanal. Consulte [as regras implementadas](09-sistema-de-recompensas.md).
 
 1. **Pódio** com 1º, 2º e 3º (ordem visual 2º–1º–3º): avatar, nome, pontos, bloco colorido (ouro / prata / bronze) com a posição; 👑 sobre o 1º. Se o usuário está no top 3, seu avatar ganha destaque azul e o nome vira "Você".
 2. **"Sua posição"** — card com:

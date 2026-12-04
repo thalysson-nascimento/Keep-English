@@ -23,7 +23,9 @@ model User {
   vocabularyTests      VocabularyTest[]
   rewardedTestAccess   RewardedTestAccess[]
   googlePlayAccountId  String?               @unique
-  playSubscriptions   PlaySubscription[]
+  playSubscriptions    PlaySubscription[]
+  studyRewards         StudyReward[]
+  studyExams           StudyExam[]
 }
 
 model Session {
@@ -114,47 +116,98 @@ model DailyGoalCompletion {
 }
 
 model VocabularyTest {
-  id          String   @id @default(cuid())
-  score       Int
-  total       Int
-  completedAt DateTime @default(now())
-  userId      String?
-  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String            @id @default(cuid())
+  score        Int
+  total        Int
+  completedAt  DateTime          @default(now())
+  userId       String?
+  user         User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  examId       String?
+  exam         StudyExam?        @relation(fields: [examId], references: [id], onDelete: Cascade)
+  sessionId    String?           @unique
+  studySession StudyTestSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  stars        Int?
+  earnedXp     Int?
 
   @@index([userId, completedAt])
   @@index([completedAt])
+  @@index([examId, score])
+}
+
+model StudyReward {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key          String   @unique
+  kind         String
+  sourceId     String
+  xp           Int
+  stars        Int      @default(0)
+  perfectTests Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model StudyExam {
+  id           String             @id @default(cuid())
+  userId       String
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dateKey      String
+  cycleKey     String
+  goal         Int
+  questions    Json
+  bestStars    Int                @default(0)
+  rewardedXp   Int                @default(0)
+  attemptCount Int                @default(0)
+  createdAt    DateTime           @default(now())
+  tests        VocabularyTest[]
+  sessions     StudyTestSession[]
+
+  @@unique([userId, cycleKey])
+}
+
+model StudyTestSession {
+  id          String          @id @default(uuid())
+  examId      String
+  exam        StudyExam       @relation(fields: [examId], references: [id], onDelete: Cascade)
+  afterTestId String
+  createdAt   DateTime        @default(now())
+  result      VocabularyTest?
+
+  @@unique([examId, afterTestId])
 }
 
 model RewardedTestAccess {
-  id              String   @id @default(uuid())
-  userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  forTestAt       DateTime
-  createdAt       DateTime @default(now())
-  expiresAt       DateTime
-  verifiedAt      DateTime?
-  transactionId   String?  @unique
-  consumedAt      DateTime?
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  forTestAt     DateTime
+  createdAt     DateTime  @default(now())
+  expiresAt     DateTime
+  verifiedAt    DateTime?
+  transactionId String?   @unique
+  consumedAt    DateTime?
 
   @@unique([userId, forTestAt])
   @@index([userId, expiresAt])
 }
 
 model PlaySubscription {
-  id                  String   @id @default(cuid())
-  userId              String
-  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  purchaseToken       String   @unique
-  accountId           String
-  productId           String
-  basePlanId          String
-  state               String
-  expiresAt           DateTime?
-  autoRenewing        Boolean  @default(false)
-  acknowledged        Boolean  @default(false)
-  lastVerifiedAt      DateTime
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purchaseToken  String    @unique
+  accountId      String
+  productId      String
+  basePlanId     String
+  state          String
+  expiresAt      DateTime?
+  autoRenewing   Boolean   @default(false)
+  acknowledged   Boolean   @default(false)
+  lastVerifiedAt DateTime
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   @@index([userId, expiresAt])
 }

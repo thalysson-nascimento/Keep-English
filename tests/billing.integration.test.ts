@@ -13,7 +13,12 @@ import {
   premiumProductId,
 } from "../src/features/billing/domain/subscription";
 import type { GooglePlayGateway } from "../src/features/billing/application/billing-contracts";
-import { completeVocabularyTest } from "../src/features/tests/application/complete-vocabulary-test";
+import { getTestAccessData } from "../src/features/tests/application/get-test-access-data";
+import {
+  getTestLockReason,
+  createVocabularyQuestions,
+} from "../src/features/tests/domain/vocabulary-test";
+import { createPrismaStudyExamRepository } from "../src/features/tests/infrastructure/prisma-study-exam-repository";
 import { createPrismaWordsRepository } from "../src/features/words/infrastructure/prisma-words-repository";
 import { createPrismaDailyGoalsRepository } from "../src/features/home/infrastructure/prisma-daily-goals-repository";
 import { createPrismaTestsRepository } from "../src/features/tests/infrastructure/prisma-tests-repository";
@@ -175,30 +180,34 @@ test(
       const words = createPrismaWordsRepository(owner);
       const goals = createPrismaDailyGoalsRepository(owner);
       const tests = createPrismaTestsRepository(owner);
-      const answers = [{ wordId: word.id, answer: "apple" }];
+      const freeAccess = await getTestAccessData(words, goals, tests, now);
       assert.equal(
-        (await completeVocabularyTest(answers, words, goals, tests, now))
-          .status,
+        getTestLockReason(
+          { ...freeAccess, wordCount: freeAccess.words.length },
+          now.getTime(),
+        ),
         "goal",
       );
-      assert.equal(
-        (await completeVocabularyTest(answers, words, goals, tests, now, true))
-          .status,
-        "completed",
-      );
-      assert.equal(
-        (
-          await completeVocabularyTest(
-            answers,
-            words,
-            goals,
-            tests,
-            new Date(now.getTime() + 1000),
-            true,
-          )
-        ).status,
-        "completed",
-      );
+      const exams = createPrismaStudyExamRepository(owner);
+      for (const time of [now, new Date(now.getTime() + 1000)]) {
+        const access = await getTestAccessData(words, goals, tests, time, true);
+        const attempt = await exams.open(
+          access,
+          createVocabularyQuestions(access.words, 1),
+        );
+        assert.ok(attempt);
+        assert.equal(
+          (
+            await exams.complete(
+              attempt.sessionId,
+              [{ wordId: word.id, answer: "apple" }],
+              time,
+              true,
+            )
+          ).status,
+          "completed",
+        );
+      }
       await prisma.user.delete({ where: { id: owner } });
       assert.equal(
         await prisma.playSubscription.count({

@@ -1,124 +1,387 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { getPrismaClient } from "../src/core/database/prisma";
+import pg from "pg";
+import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { getHomeHeaderData } from "../src/features/home/application/get-home-data";
+import {
+  getDateKey,
+  getDateStart,
+  shiftDateKey,
+} from "../src/features/home/domain/home-date";
+import { createPrismaDailyGoalsRepository } from "../src/features/home/infrastructure/prisma-daily-goals-repository";
+import { createPrismaProgressRepository } from "../src/features/gamification/infrastructure/prisma-progress-repository";
 import { getWeeklyRanking } from "../src/features/ranking/application/weekly-ranking";
 import { createPrismaRankingRepository } from "../src/features/ranking/infrastructure/prisma-ranking-repository";
 import { createPrismaTestsRepository } from "../src/features/tests/infrastructure/prisma-tests-repository";
+import { createPrismaStudyExamRepository } from "../src/features/tests/infrastructure/prisma-study-exam-repository";
+import { getTestAccessData } from "../src/features/tests/application/get-test-access-data";
+import { getTestsOverviewData } from "../src/features/tests/application/get-tests-overview";
+import { createVocabularyQuestions } from "../src/features/tests/domain/vocabulary-test";
 import { createPrismaWordsRepository } from "../src/features/words/infrastructure/prisma-words-repository";
 
 test(
-  "PostgreSQL uses the same XP rule for total and weekly progress, scoped to each account",
-  { timeout: 180000 },
+  "migration, daily rewards, exam retries, concurrent submissions and rankings share one balance",
+  { timeout: 300000 },
   async () => {
-    const prisma = getPrismaClient();
+    const connectionString =
+      process.env.DATABASE_URL ?? process.env.DATABASE_URL_POOLED;
+    assert.ok(connectionString);
+    const schema = `keep_english_rewards_${randomUUID().replaceAll("-", "")}`;
+    assert.match(schema, /^keep_english_rewards_[a-f0-9]{32}$/);
+    const sql = new pg.Client({ connectionString });
+    const prisma = new PrismaClient({
+      adapter: new PrismaPg({ connectionString, max: 4 }, { schema }),
+    });
+    const globals = globalThis as typeof globalThis & { prisma?: PrismaClient };
+    const previous = globals.prisma;
     const owner = randomUUID();
     const other = randomUUID();
-    const now = new Date("2026-12-02T17:00:00Z");
-    const old = new Date("2026-11-20T17:00:00Z");
-    const firstDay = new Date("2026-11-26T03:00:00Z");
-    const beforeFirstDay = new Date(firstDay.getTime() - 1);
-    const words = createPrismaWordsRepository(owner);
-    const tests = createPrismaTestsRepository(owner);
-    const ranking = createPrismaRankingRepository();
-
-    async function assertXp(totalXp: number, weeklyXp: number) {
-      const [header, weekly] = await Promise.all([
-        getHomeHeaderData(words, tests, now),
-        getWeeklyRanking(ranking, owner, now),
-      ]);
-      assert.equal(header.xp, totalXp);
-      assert.equal(weekly.currentUser.total, weeklyXp);
-      assert.deepEqual(weekly.comparison.dayKeys, [
-        "2026-11-26",
-        "2026-11-27",
-        "2026-11-28",
-        "2026-11-29",
-        "2026-11-30",
-        "2026-12-01",
-        "2026-12-02",
-      ]);
-    }
-
+    const legacy = randomUUID();
+    let schemaCreated = false;
     try {
+      await sql.connect();
+      await sql.query(`CREATE SCHEMA "${schema}"`);
+      schemaCreated = true;
+      await sql.query(`SET search_path TO "${schema}"`);
+      for (const name of [
+        "20261112000000_postgresql_initial",
+        "20261115000000_rewarded_test_access",
+        "20261130000100_google_play_subscriptions",
+      ]) {
+        const migration = await readFile(
+          `prisma/migrations/${name}/migration.sql`,
+          "utf8",
+        );
+        await sql.query(
+          migration.replace('CREATE SCHEMA IF NOT EXISTS "public";', ""),
+        );
+      }
+      globals.prisma = prisma;
       await prisma.user.createMany({
-        data: [owner, other].map((id) => ({
+        data: [owner, other, legacy].map((id) => ({
           id,
+          name: "Isolated reward fixture",
           email: `${id}@example.com`,
-          name: "Temporary XP fixture",
         })),
       });
-      assert.deepEqual(await getHomeHeaderData(words, tests, now), {
-        xp: 0,
-        streak: 0,
-      });
-
+      const old = new Date("2026-01-01T12:00:00Z");
       await prisma.word.createMany({
-        data: [old, beforeFirstDay, firstDay, now, now].map(
-          (createdAt, index) => ({
-            userId: owner,
-            word: `owner-${index}`,
-            wordKey: `owner-${index}`,
-            translation: `translation-${index}`,
-            translationKey: `translation-${index}`,
-            createdAt,
-          }),
-        ),
+        data: Array.from({ length: 6 }, (_, i) => ({
+          userId: legacy,
+          word: `legacy${i}`,
+          wordKey: `legacy${i}`,
+          translation: `old${i}`,
+          translationKey: `old${i}`,
+          createdAt: old,
+        })),
       });
-      await prisma.vocabularyTest.createMany({
-        data: [
-          { userId: owner, score: 4, total: 5, completedAt: beforeFirstDay },
-          { userId: owner, score: 7, total: 10, completedAt: firstDay },
-          { userId: other, score: 20, total: 20, completedAt: now },
-        ],
-      });
-      await prisma.dailyGoalCompletion.create({
-        data: { userId: owner, dateKey: "2026-12-02", goal: 5, xp: 365 },
-      });
-
-      // Historical activity counts in the header; only the seven local dates count in the ranking.
-      // Another account's test and legacy goal bonuses must not inflate the owner's XP.
-      await assertXp(105, 65);
-      assert.deepEqual(await getHomeHeaderData(words, tests, now), {
-        xp: 105,
-        streak: 1,
-      });
-      assert.equal(
-        await createPrismaTestsRepository(other).getTotalCorrectAnswers(),
-        20,
-      );
-
-      const addedWord = await prisma.word.create({
-        data: {
-          userId: owner,
-          word: "new-word",
-          wordKey: "new-word",
-          translation: "nova palavra",
-          translationKey: "nova palavra",
-          createdAt: now,
-        },
+      await prisma.vocabularyTest.create({
+        data: { userId: legacy, score: 4, total: 5, completedAt: old },
         select: { id: true },
       });
-      await assertXp(115, 75);
-      assert.equal(
-        await createPrismaWordsRepository(other).delete(addedWord.id),
-        false,
+      await prisma.dailyGoalCompletion.create({
+        data: {
+          userId: legacy,
+          dateKey: "2026-01-01",
+          goal: 5,
+          xp: 25,
+          completedAt: old,
+        },
+      });
+      await sql.query(
+        await readFile(
+          "prisma/migrations/20261203000000_study_rewards_and_stars/migration.sql",
+          "utf8",
+        ),
       );
-      await assertXp(115, 75);
-      assert.equal(await words.delete(addedWord.id), true);
-      await assertXp(105, 65);
+      assert.deepEqual(
+        await createPrismaProgressRepository(legacy).getTotals(),
+        { xp: 80, stars: 0, perfectTests: 0 },
+      );
+      assert.equal(
+        await prisma.vocabularyTest.count({ where: { userId: legacy } }),
+        1,
+      );
 
-      assert.equal(
-        await tests.recordCompletion({ score: 2, total: 5, completedAt: now }),
-        true,
+      const today = getDateKey(new Date());
+      let now = new Date(`${today}T12:00:00Z`);
+      const words = createPrismaWordsRepository(owner);
+      const goals = createPrismaDailyGoalsRepository(owner);
+      const tests = createPrismaTestsRepository(owner);
+      const exams = createPrismaStudyExamRepository(owner);
+      const progress = createPrismaProgressRepository(owner);
+      await goals.save(today, 20);
+      await prisma.word.createMany({
+        data: Array.from({ length: 19 }, (_, i) => ({
+          userId: owner,
+          word: `word${i}`,
+          wordKey: `word${i}`,
+          translation: `palavra${i}`,
+          translationKey: `palavra${i}`,
+        })),
+      });
+      assert.equal((await progress.getTotals()).xp, 0);
+      const context = {
+        dateKey: today,
+        dayStart: getDateStart(today),
+        goal: 3,
+        xp: 99999,
+      };
+      // Incorrect caller values cannot determine the actual goal or its reward.
+      const added = await words.create(
+        {
+          word: "last",
+          wordKey: "last",
+          translation: "última",
+          translationKey: "ultima",
+          example: null,
+        },
+        context,
       );
-      await assertXp(115, 75);
-      // Reading the two views again must not award points a second time.
-      await assertXp(115, 75);
+      assert.ok(added);
+      assert.deepEqual(await progress.getTotals(), {
+        xp: 40,
+        stars: 0,
+        perfectTests: 0,
+      });
+      await goals.save(today, 3);
+      assert.equal((await goals.findToday(today))?.goal, 20);
+      assert.equal((await goals.findToday(shiftDateKey(today, 1)))?.goal, 3);
+      await words.delete(added.id);
+      assert.equal((await progress.getTotals()).xp, 40);
+      await Promise.all([
+        words.create(
+          {
+            word: "last",
+            wordKey: "last",
+            translation: "última",
+            translationKey: "ultima",
+            example: null,
+          },
+          context,
+        ),
+        words.create(
+          {
+            word: "extra",
+            wordKey: "extra",
+            translation: "extra",
+            translationKey: "extra",
+            example: null,
+          },
+          context,
+        ),
+      ]);
+      assert.equal((await progress.getTotals()).xp, 40);
+      assert.equal(
+        await prisma.studyReward.count({
+          where: { userId: owner, kind: "DAILY_GOAL_COMPLETED" },
+        }),
+        1,
+      );
+
+      async function open(retry?: string, premium = false) {
+        const data = await getTestAccessData(words, goals, tests, now, premium);
+        const session = await exams.open(
+          data,
+          createVocabularyQuestions(data.words, 20),
+          retry,
+        );
+        assert.ok(session);
+        return session;
+      }
+      async function grantAd() {
+        const last = await tests.findLatestCompletion();
+        assert.ok(last);
+        await prisma.rewardedTestAccess.create({
+          data: {
+            userId: owner,
+            forTestAt: last,
+            verifiedAt: now,
+            expiresAt: new Date(now.getTime() + 7200000),
+          },
+        });
+      }
+      function answers(
+        session: Awaited<ReturnType<typeof open>>,
+        score: number,
+      ) {
+        return session.questions.map((question, i) => ({
+          wordId: question.id,
+          answer: i < score ? question.word : "incorrect answer",
+        }));
+      }
+      const first = await open();
+      assert.equal(first.sessionId, (await open()).sessionId);
+      assert.deepEqual(
+        await createPrismaStudyExamRepository(other).complete(
+          first.sessionId,
+          answers(first, 20),
+          now,
+          true,
+        ),
+        { status: "invalid" },
+      );
+      assert.deepEqual(
+        await exams.complete(
+          first.sessionId,
+          answers(first, 20).map((answer) => ({
+            ...answer,
+            wordId: first.questions[0].id,
+          })),
+          now,
+          false,
+        ),
+        { status: "invalid" },
+      );
+      const [one, replay] = await Promise.all([
+        exams.complete(first.sessionId, answers(first, 15), now, false),
+        exams.complete(first.sessionId, answers(first, 15), now, false),
+      ]);
+      assert.equal(one.status, "completed");
+      assert.deepEqual(one, replay);
+      if (one.status !== "completed") throw new Error("Missing result");
+      assert.deepEqual(
+        { stars: one.stars, earnedXp: one.earnedXp, maxXp: one.maxXp },
+        { stars: 1, earnedXp: 40, maxXp: 80 },
+      );
+      assert.equal(
+        await prisma.vocabularyTest.count({ where: { userId: owner } }),
+        1,
+      );
+      assert.equal(
+        await exams.open(
+          await getTestAccessData(words, goals, tests, now),
+          first.questions,
+        ),
+        null,
+      );
+
+      for (const [score, expectedXp, expectedBest] of [
+        [10, 0, 1],
+        [15, 0, 1],
+        [18, 20, 2],
+        [20, 20, 3],
+        [20, 0, 3],
+      ]) {
+        now = new Date(now.getTime() + 1000);
+        await grantAd();
+        const retry = await open(first.examId);
+        assert.equal(retry.examId, first.examId);
+        const result = await exams.complete(
+          retry.sessionId,
+          answers(retry, score),
+          now,
+          false,
+        );
+        assert.equal(result.status, "completed");
+        if (result.status !== "completed")
+          throw new Error("Missing retry result");
+        assert.equal(result.earnedXp, expectedXp);
+        assert.equal(result.bestStars, expectedBest);
+        assert.equal(result.goal, 20);
+      }
+      assert.deepEqual(await progress.getTotals(), {
+        xp: 120,
+        stars: 3,
+        perfectTests: 1,
+      });
+      const overview = await getTestsOverviewData(tests, words, goals, now);
+      assert.equal(overview.records.length, 1);
+      assert.deepEqual(
+        {
+          stars: overview.records[0].stars,
+          xp: overview.records[0].xp,
+          attempts: overview.records[0].attempts,
+          score: overview.records[0].score,
+        },
+        { stars: 3, xp: 80, attempts: 6, score: 20 },
+      );
+      now = new Date(now.getTime() + 1800001);
+      const next = await open();
+      assert.notEqual(next.examId, first.examId);
+      assert.equal(
+        (await exams.complete(next.sessionId, answers(next, 20), now, false))
+          .status,
+        "completed",
+      );
+      assert.deepEqual(await progress.getTotals(), {
+        xp: 200,
+        stars: 6,
+        perfectTests: 2,
+      });
+      assert.deepEqual(
+        await createPrismaProgressRepository(other).getTotals(),
+        { xp: 0, stars: 0, perfectTests: 0 },
+      );
+      const header = await getHomeHeaderData(words, progress, now);
+      const ranking = await getWeeklyRanking(
+        createPrismaRankingRepository(),
+        owner,
+        now,
+      );
+      assert.equal(header.xp, ranking.currentUser.total);
+      assert.equal(header.stars, ranking.currentUser.stars);
+      assert.equal(
+        (
+          await getWeeklyRanking(
+            createPrismaRankingRepository(),
+            legacy,
+            now,
+            "weekly",
+          )
+        ).currentUser.total,
+        0,
+      );
+      assert.equal(
+        (await getWeeklyRanking(createPrismaRankingRepository(), legacy, now))
+          .currentUser.total,
+        80,
+      );
+      assert.equal(
+        (
+          await getWeeklyRanking(
+            createPrismaRankingRepository(),
+            owner,
+            now,
+            "stars",
+          )
+        ).currentUser.total,
+        6,
+      );
+      const tomorrow = shiftDateKey(today, 1);
+      assert.equal((await goals.findToday(tomorrow))?.goal, 3);
+      assert.equal(
+        await prisma.studyReward.count({
+          where: { key: `daily:${owner}:${tomorrow}` },
+        }),
+        0,
+      );
+      await prisma.user.delete({ where: { id: owner } });
+      assert.equal(
+        await prisma.studyReward.count({ where: { userId: owner } }),
+        0,
+      );
+      assert.equal(
+        await prisma.studyExam.count({ where: { userId: owner } }),
+        0,
+      );
+      assert.equal(await prisma.studyTestSession.count(), 0);
+      assert.deepEqual(
+        await createPrismaProgressRepository(legacy).getTotals(),
+        { xp: 80, stars: 0, perfectTests: 0 },
+      );
     } finally {
-      await prisma.user.deleteMany({ where: { id: { in: [owner, other] } } });
+      globals.prisma = previous;
       await prisma.$disconnect();
+      if (schemaCreated) {
+        await sql.query("ROLLBACK");
+        assert.match(schema, /^keep_english_rewards_[a-f0-9]{32}$/);
+        await sql.query(`DROP SCHEMA "${schema}" CASCADE`);
+      }
+      await sql.end();
     }
   },
 );

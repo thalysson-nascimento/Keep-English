@@ -3,6 +3,7 @@ import { createPrismaDailyGoalsRepository } from "@/features/home/infrastructure
 import { createPrismaProfileRepository } from "@/features/profile/infrastructure/prisma-profile-repository";
 import { getProfileData } from "@/features/profile/application/get-profile-data";
 import { createPrismaTestsRepository } from "@/features/tests/infrastructure/prisma-tests-repository";
+import { createPrismaProgressRepository } from "@/features/gamification/infrastructure/prisma-progress-repository";
 import { createPrismaWordsRepository } from "@/features/words/infrastructure/prisma-words-repository";
 
 export async function GET(request: Request) {
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
     createPrismaWordsRepository(userId),
     createPrismaDailyGoalsRepository(userId),
     createPrismaTestsRepository(userId),
+    createPrismaProgressRepository(userId),
   );
 
   if (!profile) {
