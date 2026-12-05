@@ -19,7 +19,7 @@ export interface WordsRepository {
   ): Promise<Word | null>;
   delete(id: string): Promise<boolean>;
   existsByWordKey(wordKey: string): Promise<boolean>;
-  findCreatedSince(date: Date): Promise<Date[]>;
+  findCreatedSince(date: Date, until?: Date): Promise<Date[]>;
   findAll(): Promise<Word[]>;
   findAllCreatedAt(): Promise<Date[]>;
   findPage(

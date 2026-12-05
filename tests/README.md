@@ -11,6 +11,8 @@ Usa um schema PostgreSQL temporário e isolado, com contas descartáveis, para a
 
 A regressão também rejeita cadastro sem meta da data atual, ignora metas vencidas, impede que a repetição da ativação agende o dia seguinte e valida questões aleatórias por tentativa sobre o catálogo completo. Confere persistência do conjunto em andamento, compatibilidade de sessões antigas, correção no servidor contra o conjunto sorteado e melhor histórico com quantidades diferentes de questões.
 
+Metas já concluídas no dia permanecem ativas mesmo quando a versão anterior não criou uma configuração para a data. O teste confere cadastro liberado, recompensa única e mudanças válidas apenas no próximo dia. Também verifica o calendário com datas distintas por conta e o limite de mês no fuso do app.
+
 ## Assinatura Google Play
 
 ```text
@@ -46,6 +48,8 @@ node --test tests/test-access-flow.test.mjs
 ```
 
 Execute o segundo comando em outro terminal. Os componentes reais usam respostas HTTP e ponte Android simuladas. Os cenários verificam fechamento do modal, atualização do acesso sem navegação automática, desaparecimento do botão de anúncio, início de uma sessão nova, confirmação atrasada, recompensa já verificada, vídeo incompleto e falhas de anúncio/verificação. O botão permanece bloqueado até a confirmação do servidor. Também verificam que o cadastro de palavras só é liberado após confirmar a meta da data atual e que a virada do dia atualiza esse bloqueio uma única vez.
+
+O mesmo comando confere a meta concluída desabilitada e o calendário do header em 320, 402 e 800 px, com modo escuro e movimento reduzido: dias ativos, navegação mensal, fundo desfocado, bloqueio de rolagem e fechamento animado. Para inspecionar o painel, abra `http://127.0.0.1:8769/?mode=activity&preview=activity`. Os limites mensais e anos bissextos podem ser testados com `node --import tsx --test tests/activity-calendar.test.ts`.
 
 ## Anúncios recompensados
 

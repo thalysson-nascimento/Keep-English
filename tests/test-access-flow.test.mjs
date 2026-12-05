@@ -11,7 +11,17 @@ for (const mode of [
   "verification-error",
   "home-no-goal",
   "home-day-rollover",
+  "home-completed-goal",
 ]) {
   test(`rewarded test access: ${mode}`, () =>
     checkBrowserPage(`http://127.0.0.1:8769/?mode=${mode}`));
+}
+
+for (const options of [
+  { width: 320, height: 640 },
+  { width: 402, height: 874, dark: true },
+  { width: 800, height: 600, reducedMotion: true },
+]) {
+  test(`activity sheet: ${options.width}px`, () =>
+    checkBrowserPage("http://127.0.0.1:8769/?mode=activity", options));
 }

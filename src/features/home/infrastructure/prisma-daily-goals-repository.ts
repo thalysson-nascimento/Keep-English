@@ -4,6 +4,7 @@ import type { DailyGoalsRepository } from "@/features/home/application/daily-goa
 import { getPrismaClient } from "@/core/database/prisma";
 import { lockStudyAccount } from "@/features/gamification/infrastructure/study-transactions";
 import { shiftDateKey } from "../domain/home-date";
+import { findCurrentDailyGoal } from "./current-daily-goal";
 
 export function createPrismaDailyGoalsRepository(
   userId: string,
@@ -43,20 +44,18 @@ export function createPrismaDailyGoalsRepository(
     },
 
     findToday(dateKey) {
-      return prisma.dailyGoal.findUnique({
-        where: { userId_dateKey: { userId, dateKey } },
-        select: { dateKey: true, goal: true },
-      });
+      return findCurrentDailyGoal(prisma, userId, dateKey);
     },
 
     async save(dateKey, goal) {
       await prisma.$transaction(
         async (transaction) => {
           await lockStudyAccount(transaction, userId);
-          const active = await transaction.dailyGoal.findUnique({
-            where: { userId_dateKey: { userId, dateKey } },
-            select: { goal: true },
-          });
+          const active = await findCurrentDailyGoal(
+            transaction,
+            userId,
+            dateKey,
+          );
           if (active?.goal === goal) return;
           const effectiveDate = active ? shiftDateKey(dateKey, 1) : dateKey;
           await transaction.dailyGoal.upsert({

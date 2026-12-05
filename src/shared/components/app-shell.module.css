@@ -72,7 +72,27 @@
 }
 
 .streakStat {
+  display: inline-flex;
+  min-width: 40px;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
   color: var(--orange);
+  font-weight: inherit;
+  cursor: pointer;
+}
+
+.streakStat:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.streakStat:hover {
+  background: rgb(255 150 0 / 10%);
 }
 
 .xpStat {

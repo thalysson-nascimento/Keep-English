@@ -22,6 +22,7 @@ import { createPrismaTestsRepository } from "../src/features/tests/infrastructur
 import { createPrismaStudyExamRepository } from "../src/features/tests/infrastructure/prisma-study-exam-repository";
 import { getTestAccessData } from "../src/features/tests/application/get-test-access-data";
 import { getTestsOverviewData } from "../src/features/tests/application/get-tests-overview";
+import { getHomeActivityData } from "../src/features/home/application/get-home-activity";
 import { DailyGoalRequiredError } from "../src/features/words/application/words-repository";
 import { createPrismaWordsRepository } from "../src/features/words/infrastructure/prisma-words-repository";
 
@@ -243,6 +244,18 @@ test(
         stars: 0,
         perfectTests: 0,
       });
+      // Old deployments could reward today's carried goal without an exact-date goal row.
+      await prisma.dailyGoal.delete({
+        where: { userId_dateKey: { userId: owner, dateKey: today } },
+      });
+      assert.equal((await goals.findToday(today))?.goal, 20);
+      const completedHome = await getHomeData(words, goals, now);
+      assert.equal(completedHome.goalActive, true);
+      assert.equal(completedHome.goalReached, true);
+      assert.equal(completedHome.goal, 20);
+      assert.equal(completedHome.dailyRewardXp, 40);
+      await goals.save(today, 20);
+      assert.equal(await goals.findToday(shiftDateKey(today, 1)), null);
       await goals.save(today, 3);
       assert.equal((await goals.findToday(today))?.goal, 20);
       assert.equal((await goals.findToday(shiftDateKey(today, 1)))?.goal, 3);
@@ -579,6 +592,34 @@ test(
       assert.equal(paidHistory[0].score, 2);
       assert.equal(paidHistory[0].total, 2);
       assert.equal(paidHistory[0].stars, 3);
+      const boundaryDates = [
+        "2025-12-31T23:00:00Z",
+        "2026-02-01T02:59:59Z",
+        "2026-02-01T03:00:00Z",
+      ];
+      await prisma.word.createMany({
+        data: boundaryDates.map((createdAt, index) => ({
+          userId: legacy,
+          word: `boundary${index}`,
+          wordKey: `boundary${index}`,
+          translation: `limite${index}`,
+          translationKey: `limite${index}`,
+          createdAt: new Date(createdAt),
+        })),
+      });
+      const legacyWords = createPrismaWordsRepository(legacy);
+      assert.deepEqual(
+        (await getHomeActivityData(legacyWords, "2026-01", now)).activeDays,
+        ["2026-01-01", "2026-01-31"],
+      );
+      assert.deepEqual(
+        (await getHomeActivityData(legacyWords, "2026-02", now)).activeDays,
+        ["2026-02-01"],
+      );
+      assert.deepEqual(
+        (await getHomeActivityData(words, "2026-02", now)).activeDays,
+        [],
+      );
       await prisma.user.delete({ where: { id: owner } });
       assert.equal(
         await prisma.studyReward.count({ where: { userId: owner } }),

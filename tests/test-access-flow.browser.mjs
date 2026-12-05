@@ -17,6 +17,107 @@ function button(text) {
 export async function checkTestAccessFlow() {
   const mode = new URLSearchParams(location.search).get("mode");
   try {
+    if (mode === "home-completed-goal") {
+      const addWord = () =>
+        document.querySelector('button[aria-label="Anotar palavra"]');
+      await waitFor(addWord, "completed daily goal");
+      button("3").click();
+      await waitFor(
+        () => button("Definir próxima meta diária")?.disabled,
+        "completed goal cannot be re-enabled",
+      );
+      assert(
+        !addWord().disabled,
+        "Completed goal keeps word creation available",
+      );
+      button("5").click();
+      await waitFor(
+        () =>
+          button("Definir próxima meta diária") &&
+          !button("Definir próxima meta diária").disabled,
+        "a different goal can be scheduled for tomorrow",
+      );
+      document.body.dataset.testResult = "passed";
+      return;
+    }
+    if (mode === "activity") {
+      const trigger = () =>
+        document.querySelector(
+          'button[aria-label="Ver calendário de atividade"]',
+        );
+      (await waitFor(trigger, "header streak button")).click();
+      const dialog = await waitFor(
+        () => document.querySelector("dialog[open]"),
+        "activity sheet",
+      );
+      await waitFor(
+        () => dialog.querySelector('li[data-active="true"]'),
+        "activity days",
+      );
+      assert(
+        document.body.style.overflow === "hidden",
+        "Background scrolling is locked",
+      );
+      assert(
+        getComputedStyle(dialog, "::backdrop").backdropFilter.includes("blur"),
+        "Background is blurred",
+      );
+      const active = dialog.querySelector('li[data-active="true"]');
+      assert(
+        active.querySelector("svg") &&
+          Number(getComputedStyle(active.querySelector("span")).fontWeight) >=
+            700,
+        "Active day has a flame and a bold date",
+      );
+      assert(
+        document.querySelector('button[aria-label="Próximo mês"]').disabled,
+        "Future months are blocked",
+      );
+      document.querySelector('button[aria-label="Mês anterior"]').click();
+      await waitFor(
+        () => dialog.querySelectorAll('li[data-active="true"]').length === 3,
+        "previous month activity",
+      );
+      assert(
+        !document.querySelector('button[aria-label="Próximo mês"]').disabled,
+        "Can return to current month",
+      );
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const bounds = dialog.getBoundingClientRect();
+      assert(
+        bounds.left >= 0 &&
+          bounds.right <= innerWidth + 1 &&
+          bounds.bottom <= innerHeight + 1,
+        "Sheet fits the viewport",
+      );
+      assert(
+        dialog.scrollWidth <= dialog.clientWidth,
+        "Calendar has no horizontal overflow",
+      );
+      document
+        .querySelector('button[aria-label="Fechar calendário de atividade"]')
+        .click();
+      await waitFor(
+        () => !document.querySelector("dialog[open]"),
+        "close animation finishes",
+      );
+      assert(
+        document.body.style.overflow !== "hidden",
+        "Background scrolling is restored",
+      );
+      trigger().click();
+      const reopened = await waitFor(
+        () => document.querySelector("dialog[open]"),
+        "reopen activity",
+      );
+      reopened.dispatchEvent(new Event("cancel", { cancelable: true }));
+      await waitFor(
+        () => !document.querySelector("dialog[open]"),
+        "escape closes the sheet",
+      );
+      document.body.dataset.testResult = "passed";
+      return;
+    }
     if (mode === "home-no-goal") {
       const addWord = () =>
         document.querySelector('button[aria-label="Anotar palavra"]');

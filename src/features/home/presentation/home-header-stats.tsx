@@ -10,6 +10,7 @@ import { useI18n } from "@/shared/i18n/locale-provider";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import styles from "@/shared/components/app-shell.module.css";
+import { ActivityCalendarSheet } from "./activity-calendar-sheet";
 
 const headerStatsSchema = z.object({
   streak: z.number().int().nonnegative(),
@@ -23,6 +24,7 @@ export function HomeHeaderStats() {
   const router = useRouter();
   const [stats, setStats] = useState<HeaderStats | null>(null);
   const [hasError, setHasError] = useState(false);
+  const [isActivityOpen, setIsActivityOpen] = useState(false);
 
   const loadStats = useCallback(
     () =>
@@ -68,14 +70,27 @@ export function HomeHeaderStats() {
 
   return (
     <div className={styles.headerStats} aria-label={t("home.header.progress")}>
-      <span className={styles.streakStat}>
+      <button
+        className={styles.streakStat}
+        type="button"
+        aria-label={t("activity.open")}
+        aria-haspopup="dialog"
+        aria-expanded={isActivityOpen}
+        onClick={() => setIsActivityOpen(true)}
+      >
         <span aria-hidden="true">🔥</span>
         {stats.streak}
-      </span>
+      </button>
       <span className={styles.xpStat} title={t("home.header.totalXp")}>
         <span aria-hidden="true">✦</span>
         {stats.xp} XP
       </span>
+      {isActivityOpen && (
+        <ActivityCalendarSheet
+          streak={stats.streak}
+          onClose={() => setIsActivityOpen(false)}
+        />
+      )}
     </div>
   );
 }

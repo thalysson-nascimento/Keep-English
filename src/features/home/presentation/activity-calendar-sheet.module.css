@@ -1,0 +1,340 @@
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: min(100%, 520px);
+  max-width: 520px;
+  max-height: calc(100dvh - max(28px, env(safe-area-inset-top)));
+  margin: 0 auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 34px 34px 0 0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 -12px 50px rgb(64 35 13 / 14%);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: left;
+  animation: rise 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sheet::backdrop {
+  background: rgb(29 32 35 / 38%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: dim 250ms ease both;
+}
+.sheet[data-closing="true"] {
+  animation: leave 220ms ease-in both;
+}
+.sheet[data-closing="true"]::backdrop {
+  animation: dim 220ms ease reverse both;
+}
+.content {
+  position: relative;
+  padding: 14px 24px calc(28px + env(safe-area-inset-bottom));
+}
+.handle {
+  width: 44px;
+  height: 5px;
+  margin: 0 auto 28px;
+  border-radius: 10px;
+  background: var(--line);
+}
+.sheet button {
+  display: grid;
+  min-width: 42px;
+  min-height: 42px;
+  place-items: center;
+  border: 0;
+  border-radius: 14px;
+  background: var(--track);
+  color: var(--text);
+  cursor: pointer;
+}
+.sheet button:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.sheet button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.sheet .close {
+  position: absolute;
+  top: 28px;
+  right: 22px;
+  border-radius: 50%;
+}
+.heading {
+  padding-top: 6px;
+  padding-right: 42px;
+}
+.eyebrow {
+  color: #a34d00;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.heading h2 {
+  margin: 8px 0 10px;
+  font-size: clamp(24px, 7vw, 30px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.7px;
+}
+.heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.streak {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0;
+  padding: 16px;
+  border: 1px solid #ffd5a0;
+  border-radius: 22px;
+  background: #fff3df;
+  color: #873c00;
+}
+.heroFlame {
+  flex-shrink: 0;
+  width: 43px;
+  height: 52px;
+  fill: #ffad19;
+  stroke: #e57500;
+  stroke-width: 1.6px;
+}
+.streak > div {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.streak strong {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+}
+.streak span {
+  margin-top: 4px;
+  font-size: 11px;
+}
+.streak p {
+  margin: 0 0 0 auto;
+  max-width: 145px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.calendar {
+  padding: 14px 10px;
+  border: 2px solid var(--line);
+  border-radius: 24px;
+  background: var(--bg);
+}
+.monthNavigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px 16px;
+}
+.monthNavigation h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  text-align: center;
+}
+.monthNavigation h3::first-letter {
+  text-transform: uppercase;
+}
+.monthNavigation button {
+  flex-shrink: 0;
+  background: transparent;
+  color: #a34d00;
+}
+.weekdays,
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+.weekdays {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 900;
+}
+.weekdays abbr {
+  text-decoration: none;
+}
+.days {
+  gap: 5px 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.days li {
+  min-width: 0;
+  aspect-ratio: 0.88;
+  border: 2px solid transparent;
+  border-radius: 13px;
+}
+.days time {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 900;
+}
+.days [data-active="true"] {
+  background: #fff5e5;
+  color: #592800;
+}
+.dayFlame {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  fill: #ffb323;
+  stroke: #e88700;
+  stroke-width: 1.4px;
+}
+.days time span {
+  position: relative;
+  z-index: 1;
+}
+.days [data-active="true"] span {
+  padding-top: 11px;
+  text-shadow: 0 1px #ffe2a0;
+}
+.days [data-future="true"] {
+  opacity: 0.35;
+}
+.days [data-today="true"] {
+  border-color: var(--orange);
+}
+.days[data-loading="true"] {
+  opacity: 0.25;
+}
+.loading {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  width: 100%;
+  margin-top: 60px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 14px;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 16px 0 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.legend svg {
+  fill: #ffb323;
+  stroke: #de7800;
+}
+.footer {
+  margin: 18px auto 0;
+  max-width: 290px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.feedback {
+  display: grid;
+  min-height: 210px;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 10px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 14px;
+}
+.feedback p {
+  margin: 0;
+}
+.feedback button {
+  padding: 10px 18px;
+}
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+    opacity: 0.5;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes leave {
+  to {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-width: 360px) {
+  .content {
+    padding-inline: 16px;
+  }
+  .calendar {
+    padding-inline: 6px;
+  }
+  .streak {
+    gap: 8px;
+    padding: 12px;
+  }
+  .streak p {
+    max-width: 120px;
+    font-size: 11px;
+  }
+  .monthNavigation h3 {
+    font-size: 15px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .eyebrow,
+  .monthNavigation button {
+    color: #ffbf69;
+  }
+  .streak {
+    border-color: #845318;
+    background: #3a2a16;
+    color: #ffce85;
+  }
+  .days [data-active="true"] {
+    background: #473015;
+    color: #592800;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet::backdrop,
+  .sheet[data-closing="true"],
+  .sheet[data-closing="true"]::backdrop {
+    animation-duration: 1ms;
+  }
+}

@@ -9,6 +9,7 @@ import type { NewWord, Word } from "@/features/words/domain/word";
 import { getPrismaClient } from "@/core/database/prisma";
 import { DailyGoalRequiredError } from "@/features/words/application/words-repository";
 import { getDateKey } from "@/features/home/domain/home-date";
+import { findCurrentDailyGoal } from "@/features/home/infrastructure/current-daily-goal";
 import {
   lockStudyAccount,
   rewardDailyGoal,
@@ -55,12 +56,11 @@ export function createPrismaWordsRepository(
             await lockStudyAccount(transaction, userId);
             if (goalCompletion.dateKey !== getDateKey(new Date()))
               throw new DailyGoalRequiredError();
-            const activeGoal = await transaction.dailyGoal.findUnique({
-              where: {
-                userId_dateKey: { userId, dateKey: goalCompletion.dateKey },
-              },
-              select: { goal: true },
-            });
+            const activeGoal = await findCurrentDailyGoal(
+              transaction,
+              userId,
+              goalCompletion.dateKey,
+            );
             if (!activeGoal) throw new DailyGoalRequiredError();
             const record = await transaction.word.create({
               data: { ...word, userId },
@@ -103,9 +103,9 @@ export function createPrismaWordsRepository(
       return record !== null;
     },
 
-    async findCreatedSince(date: Date): Promise<Date[]> {
+    async findCreatedSince(date: Date, until?: Date): Promise<Date[]> {
       const records = await prisma.word.findMany({
-        where: { userId, createdAt: { gte: date } },
+        where: { userId, createdAt: { gte: date, lt: until } },
         select: { createdAt: true },
       });
 

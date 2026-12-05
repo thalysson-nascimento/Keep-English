@@ -143,9 +143,7 @@ function HomeDashboard({
   const [isSearching, setIsSearching] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState<number | null>(() =>
-    initialData.goalActive && initialData.today < initialData.goal
-      ? initialData.goal
-      : null,
+    initialData.goalActive ? initialData.goal : null,
   );
   const [isEnablingGoal, setIsEnablingGoal] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -317,6 +315,7 @@ function HomeDashboard({
   );
   const canEnableGoal =
     selectedGoal !== null &&
+    selectedGoal !== initialData.latestCompletedGoal &&
     (!initialData.goalActive ||
       (selectedGoal !== initialData.pendingGoal &&
         selectedGoal !== initialData.goal));

@@ -8,6 +8,8 @@ const result = await build({
   stdin: {
     contents: `import { createRoot } from 'react-dom/client';
       import { HomeScreen } from './src/features/home/presentation/home-screen';
+      import { HomeHeaderStats } from './src/features/home/presentation/home-header-stats';
+      import { AppShell } from './src/shared/components/app-shell';
       import { TestsScreen } from './src/features/tests/presentation/tests-screen';
       import { VocabularyTestScreen } from './src/features/tests/presentation/vocabulary-test-screen';
       import { LocaleProvider } from './src/shared/i18n/locale-provider';
@@ -20,10 +22,17 @@ const result = await build({
         window.advanceStudyDay = () => { time = Date.parse('2026-12-05T03:00:00.100Z'); window.studyDayAdvanced = true; };
       }
       const screen = location.pathname === '/teste' ? <VocabularyTestScreen />
-        : mode?.startsWith('home') ? <HomeScreen /> : <TestsScreen />;
+        : mode?.startsWith('home') || mode === 'activity' ? <HomeScreen /> : <TestsScreen />;
       createRoot(document.getElementById('root')).render(
-        <LocaleProvider locale="pt-BR">{screen}</LocaleProvider>);
-      void checkTestAccessFlow();`,
+        <LocaleProvider locale="pt-BR">{mode === 'activity' ? <AppShell headerStats={<HomeHeaderStats />}>{screen}</AppShell> : screen}</LocaleProvider>);
+      const preview = new URLSearchParams(location.search).get('preview');
+      if (preview === 'activity') {
+        const open = () => {
+          const trigger = document.querySelector('button[aria-label="Ver calendário de atividade"]');
+          if (trigger) trigger.click(); else setTimeout(open, 40);
+        };
+        open();
+      } else if (preview === null) void checkTestAccessFlow();`,
     loader: "tsx",
     resolveDir: resolve("."),
   },
@@ -65,7 +74,7 @@ const result = await build({
             };
           return {
             contents:
-              "const router = { replace: url => location.replace(url), push: url => location.assign(url) }; export const useRouter = () => router;",
+              "const router = { replace: url => location.replace(url), push: url => location.assign(url) }; export const useRouter = () => router; export const usePathname = () => location.pathname;",
           };
         });
       },
@@ -107,6 +116,23 @@ createServer((request, response) => {
   };
   if (url.pathname.startsWith("/api/")) {
     response.setHeader("Content-Type", "application/json");
+    if (url.pathname === "/api/home/summary")
+      return response.end(JSON.stringify({ streak: 3, xp: 944 }));
+    if (url.pathname === "/api/home/activity") {
+      const month = url.searchParams.get("month");
+      const today = new Date(Date.now() - 3 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10);
+      return response.end(
+        JSON.stringify({
+          month,
+          today,
+          activeDays: ["01", "03", "05"]
+            .map((day) => `${month}-${day}`)
+            .filter((day) => day <= today),
+        }),
+      );
+    }
     if (url.pathname === "/api/tests/reward") {
       if (request.method === "POST") {
         state.granted = mode === "already-granted";
@@ -143,6 +169,7 @@ createServer((request, response) => {
           cooldownBypass: state.granted,
           greetingPeriod: "morning",
           goalReached: !emptyDay,
+          dailyRewardXp: mode === "home-completed-goal" ? 6 : 0,
           total: 1,
           today: emptyDay ? 0 : 3,
           week: 1,
