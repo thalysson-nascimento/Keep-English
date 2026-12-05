@@ -10,7 +10,11 @@ import {
 } from "@/features/gamification/domain/study-rewards";
 import { getDateKey, getDateStart } from "@/features/home/domain/home-date";
 import { gradeExam } from "../domain/grade-exam";
-import { testCooldownMilliseconds } from "../domain/vocabulary-test";
+import {
+  createVocabularyQuestions,
+  getVocabularyTestQuestionCount,
+  testCooldownMilliseconds,
+} from "../domain/vocabulary-test";
 import type {
   ExamCompletion,
   StudyExamRepository,
@@ -97,7 +101,7 @@ export function createPrismaStudyExamRepository(
 ): StudyExamRepository {
   const prisma = getPrismaClient();
   return {
-    async open(data, questions, retryExamId) {
+    async open(data, retryExamId) {
       return prisma.$transaction(async (transaction) => {
         await lockStudyAccount(transaction, userId);
         const now = new Date(data.now);
@@ -125,6 +129,14 @@ export function createPrismaStudyExamRepository(
         if (!exam) {
           const cycleKey = `${dateKey}:${access.latest?.id ?? "initial"}`;
           const goal = data.goal ?? 5;
+          const questions = createVocabularyQuestions(
+            data.words,
+            getVocabularyTestQuestionCount(
+              goal,
+              data.words.length,
+              data.unlimitedTests,
+            ),
+          );
           if (!questions.length) return null;
           exam = await transaction.studyExam.upsert({
             where: { userId_cycleKey: { userId, cycleKey } },
@@ -139,17 +151,45 @@ export function createPrismaStudyExamRepository(
           });
         }
         const afterTestId = access.latest?.id ?? "initial";
-        const session = await transaction.studyTestSession.upsert({
+        const pendingSession = await transaction.studyTestSession.findUnique({
           where: { examId_afterTestId: { examId: exam.id, afterTestId } },
-          create: { examId: exam.id, afterTestId },
-          update: {},
+          select: { id: true, questions: true },
+        });
+        if (pendingSession) {
+          return {
+            sessionId: pendingSession.id,
+            examId: exam.id,
+            goal: exam.goal,
+            questions: questionsSchema.parse(
+              pendingSession.questions ?? exam.questions,
+            ),
+          };
+        }
+        const questions =
+          exam.attemptCount === 0
+            ? questionsSchema.parse(exam.questions)
+            : createVocabularyQuestions(
+                data.words,
+                getVocabularyTestQuestionCount(
+                  exam.goal,
+                  data.words.length,
+                  data.unlimitedTests,
+                ),
+              );
+        if (!questions.length) return null;
+        const session = await transaction.studyTestSession.create({
+          data: {
+            examId: exam.id,
+            afterTestId,
+            questions: questions.map((question) => ({ ...question })),
+          },
           select: { id: true },
         });
         return {
           sessionId: session.id,
           examId: exam.id,
           goal: exam.goal,
-          questions: questionsSchema.parse(exam.questions),
+          questions,
         };
       }, transactionOptions);
     },
@@ -195,7 +235,9 @@ export function createPrismaStudyExamRepository(
           if (!completion || todayWords < completion.goal)
             return { status: "goal" };
         }
-        const questions = questionsSchema.parse(session.exam.questions);
+        const questions = questionsSchema.parse(
+          session.questions ?? session.exam.questions,
+        );
         const score = gradeExam(questions, answers);
         if (score === null) return { status: "invalid" };
         const stars = getTestStars(score, questions.length);

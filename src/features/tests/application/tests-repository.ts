@@ -14,7 +14,6 @@ export interface StoredVocabularyTestResult extends VocabularyTestResult {
     bestStars: number;
     rewardedXp: number;
     attemptCount: number;
-    bestScore: number;
   } | null;
 }
 

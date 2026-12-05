@@ -11,7 +11,7 @@ export function createPrismaTestsRepository(userId: string): TestsRepository {
 
   return {
     async findAll(): Promise<StoredVocabularyTestResult[]> {
-      const tests = await prisma.vocabularyTest.findMany({
+      return prisma.vocabularyTest.findMany({
         where: { userId },
         orderBy: { completedAt: "desc" },
         select: {
@@ -28,27 +28,10 @@ export function createPrismaTestsRepository(userId: string): TestsRepository {
               bestStars: true,
               rewardedXp: true,
               attemptCount: true,
-              tests: {
-                orderBy: { score: "desc" },
-                take: 1,
-                select: { score: true },
-              },
             },
           },
         },
       });
-      return tests.map(({ exam, ...result }) => ({
-        ...result,
-        exam: exam
-          ? {
-              goal: exam.goal,
-              bestStars: exam.bestStars,
-              rewardedXp: exam.rewardedXp,
-              attemptCount: exam.attemptCount,
-              bestScore: exam.tests[0]?.score ?? result.score,
-            }
-          : null,
-      }));
     },
 
     async findLatestCompletion(): Promise<Date | null> {

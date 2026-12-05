@@ -4,6 +4,13 @@ export interface GoalCompletionContext {
   dateKey: string;
 }
 
+export class DailyGoalRequiredError extends Error {
+  constructor() {
+    super("A daily goal must be defined for the current study date.");
+    this.name = "DailyGoalRequiredError";
+  }
+}
+
 export interface WordsRepository {
   countCreatedSince(date: Date): Promise<number>;
   create(

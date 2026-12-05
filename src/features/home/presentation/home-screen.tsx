@@ -30,6 +30,7 @@ import { useI18n } from "@/shared/i18n/locale-provider";
 import styles from "./home-screen.module.css";
 import { RewardedTestButton } from "@/features/tests/presentation/rewarded-test-button";
 import { getDailyGoalReward } from "@/features/gamification/domain/study-rewards";
+import { getDateKey } from "@/features/home/domain/home-date";
 
 interface HomeScreenProps {
   initialData: HomeApiData;
@@ -134,6 +135,7 @@ function HomeDashboard({
   const { locale, t } = useI18n();
   const requestId = useRef(0);
   const [now, setNow] = useState(initialNow);
+  const lastStudyDay = useRef(getDateKey(new Date(initialNow)));
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Word[]>([]);
   const [createdWords, setCreatedWords] = useState<Word[]>([]);
@@ -150,7 +152,14 @@ function HomeDashboard({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => setNow(Date.now()), 1000);
+    const intervalId = window.setInterval(() => {
+      const timestamp = Date.now();
+      setNow(timestamp);
+      const day = getDateKey(new Date(timestamp));
+      if (lastStudyDay.current === day) return;
+      lastStudyDay.current = day;
+      notifyAccountDataChanged();
+    }, 1000);
 
     return () => window.clearInterval(intervalId);
   }, []);
@@ -308,8 +317,9 @@ function HomeDashboard({
   );
   const canEnableGoal =
     selectedGoal !== null &&
-    selectedGoal !== initialData.pendingGoal &&
-    (!initialData.goalActive || selectedGoal !== initialData.goal);
+    (!initialData.goalActive ||
+      (selectedGoal !== initialData.pendingGoal &&
+        selectedGoal !== initialData.goal));
   const goalMessage = dailyGoalLocked
     ? t("home.goal.active", {
         goal: initialData.goal,
@@ -420,7 +430,7 @@ function HomeDashboard({
             {initialData.dailyRewardXp > 0
               ? t("home.goal.rewardEarned", { xp: initialData.dailyRewardXp })
               : t("home.goal.reward", {
-                  xp: getDailyGoalReward(initialData.goal),
+                  xp: getDailyGoalReward(progressGoal),
                 })}
           </p>
           <div className={styles.goalOptions}>

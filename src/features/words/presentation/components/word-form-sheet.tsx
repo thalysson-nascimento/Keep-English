@@ -135,6 +135,7 @@ export function WordFormSheet({ onClose, onCreated }: WordFormSheetProps) {
 
       if (result.data.status === "goal-required") {
         setMessage(t("word.add.goalRequired"));
+        notifyAccountDataChanged();
         return;
       }
 

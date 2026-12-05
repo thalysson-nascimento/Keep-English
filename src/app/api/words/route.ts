@@ -8,6 +8,7 @@ import {
   getWordsPage,
 } from "@/features/words/application/words-service";
 import { createPrismaWordsRepository } from "@/features/words/infrastructure/prisma-words-repository";
+import { DailyGoalRequiredError } from "@/features/words/application/words-repository";
 
 const wordsQuerySchema = z.object({
   query: z.string().trim().max(80).default(""),
@@ -82,13 +83,16 @@ export async function POST(request: Request) {
     return Response.json({ status: "goal-required" }, { status: 409 });
   }
 
-  const word = await createWord(wordsRepository, parsedBody.data, {
-    dateKey: goalData.todayKey,
-  });
-
-  if (!word) {
-    return Response.json({ status: "duplicate" }, { status: 409 });
+  try {
+    const word = await createWord(wordsRepository, parsedBody.data, {
+      dateKey: goalData.todayKey,
+    });
+    if (!word) return Response.json({ status: "duplicate" }, { status: 409 });
+    return Response.json({ status: "created", word }, { status: 201 });
+  } catch (error) {
+    if (error instanceof DailyGoalRequiredError) {
+      return Response.json({ status: "goal-required" }, { status: 409 });
+    }
+    throw error;
   }
-
-  return Response.json({ status: "created", word }, { status: 201 });
 }

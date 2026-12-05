@@ -14,10 +14,7 @@ import {
 } from "../src/features/billing/domain/subscription";
 import type { GooglePlayGateway } from "../src/features/billing/application/billing-contracts";
 import { getTestAccessData } from "../src/features/tests/application/get-test-access-data";
-import {
-  getTestLockReason,
-  createVocabularyQuestions,
-} from "../src/features/tests/domain/vocabulary-test";
+import { getTestLockReason } from "../src/features/tests/domain/vocabulary-test";
 import { createPrismaStudyExamRepository } from "../src/features/tests/infrastructure/prisma-study-exam-repository";
 import { createPrismaWordsRepository } from "../src/features/words/infrastructure/prisma-words-repository";
 import { createPrismaDailyGoalsRepository } from "../src/features/home/infrastructure/prisma-daily-goals-repository";
@@ -191,10 +188,7 @@ test(
       const exams = createPrismaStudyExamRepository(owner);
       for (const time of [now, new Date(now.getTime() + 1000)]) {
         const access = await getTestAccessData(words, goals, tests, time, true);
-        const attempt = await exams.open(
-          access,
-          createVocabularyQuestions(access.words, 1),
-        );
+        const attempt = await exams.open(access);
         assert.ok(attempt);
         assert.equal(
           (

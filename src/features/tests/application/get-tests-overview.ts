@@ -1,7 +1,10 @@
 import { getGoalValidationData } from "@/features/home/application/get-home-data";
 import type { DailyGoalsRepository } from "@/features/home/application/daily-goals-repository";
 import type { WordsRepository } from "@/features/words/application/words-repository";
-import type { TestsRepository } from "./tests-repository";
+import type {
+  StoredVocabularyTestResult,
+  TestsRepository,
+} from "./tests-repository";
 
 export interface VocabularyTestRecord {
   id: string;
@@ -35,6 +38,35 @@ function getPercentage(score: number, total: number): number {
   return Math.round((score / total) * 100);
 }
 
+function getHistoryRecords(
+  results: StoredVocabularyTestResult[],
+): VocabularyTestRecord[] {
+  const history = new Map<
+    string,
+    { latest: StoredVocabularyTestResult; best: StoredVocabularyTestResult }
+  >();
+  for (const result of results) {
+    const key = result.examId ?? result.id;
+    const record = history.get(key);
+    if (!record) {
+      history.set(key, { latest: result, best: result });
+      continue;
+    }
+    if (result.score * record.best.total > record.best.score * result.total)
+      record.best = result;
+  }
+  return [...history.values()].map(({ latest, best }) => ({
+    id: latest.id,
+    score: best.score,
+    total: best.total,
+    completedAt: latest.completedAt.getTime(),
+    stars: latest.exam?.bestStars ?? null,
+    xp: latest.exam?.rewardedXp ?? null,
+    attempts: latest.exam?.attemptCount ?? 1,
+    goal: latest.exam?.goal ?? null,
+  }));
+}
+
 export async function getTestsOverviewData(
   testsRepository: TestsRepository,
   wordsRepository: WordsRepository,
@@ -50,13 +82,6 @@ export async function getTestsOverviewData(
   const percentages = results.map(({ score, total }) =>
     getPercentage(score, total),
   );
-  const seenExams = new Set<string>();
-  const history = results.filter((result) => {
-    const key = result.examId ?? result.id;
-    if (seenExams.has(key)) return false;
-    seenExams.add(key);
-    return true;
-  });
   const averageScore =
     percentages.length > 0
       ? Math.round(
@@ -70,16 +95,7 @@ export async function getTestsOverviewData(
     bestScore: percentages.length > 0 ? Math.max(...percentages) : null,
     averageScore,
     latestScore: percentages[0] ?? null,
-    records: history.map(({ id, score, total, completedAt, exam }) => ({
-      id,
-      score: exam?.bestScore ?? score,
-      total,
-      completedAt: completedAt.getTime(),
-      stars: exam?.bestStars ?? null,
-      xp: exam?.rewardedXp ?? null,
-      attempts: exam?.attemptCount ?? 1,
-      goal: exam?.goal ?? null,
-    })),
+    records: getHistoryRecords(results),
     access: {
       unlimitedTests,
       cooldownBypass:

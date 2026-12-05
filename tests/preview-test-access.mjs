@@ -14,8 +14,13 @@ const result = await build({
       import { checkTestAccessFlow } from './tests/test-access-flow.browser.mjs';
       import './src/app/globals.css';
       const mode = new URLSearchParams(location.search).get('mode');
+      if (mode === 'home-day-rollover') {
+        let time = Date.parse('2026-12-05T02:59:59.800Z');
+        Date.now = () => time;
+        window.advanceStudyDay = () => { time = Date.parse('2026-12-05T03:00:00.100Z'); window.studyDayAdvanced = true; };
+      }
       const screen = location.pathname === '/teste' ? <VocabularyTestScreen />
-        : mode === 'home' ? <HomeScreen /> : <TestsScreen />;
+        : mode?.startsWith('home') ? <HomeScreen /> : <TestsScreen />;
       createRoot(document.getElementById('root')).render(
         <LocaleProvider locale="pt-BR">{screen}</LocaleProvider>);
       void checkTestAccessFlow();`,
@@ -122,20 +127,30 @@ createServer((request, response) => {
         JSON.stringify({ status: state.granted ? "granted" : "pending" }),
       );
     }
-    if (url.pathname === "/api/home")
+    if (url.pathname === "/api/home/daily-goal") {
+      state.goalEnabled = true;
+      return response.end(JSON.stringify({ status: "enabled" }));
+    }
+    if (url.pathname === "/api/home") {
+      if (request.headers["x-study-next-day"] === "1") state.dayReset = true;
+      const noGoal =
+        (mode === "home-no-goal" && !state.goalEnabled) ||
+        (mode === "home-day-rollover" && state.dayReset);
+      const emptyDay = mode === "home-no-goal" || state.dayReset;
       return response.end(
         JSON.stringify({
           unlimitedTests: false,
           cooldownBypass: state.granted,
           greetingPeriod: "morning",
-          goalReached: true,
+          goalReached: !emptyDay,
           total: 1,
-          today: 3,
+          today: emptyDay ? 0 : 3,
           week: 1,
           streak: 1,
           goal: 3,
-          goalActive: true,
-          latestCompletedGoal: 3,
+          goalActive: !noGoal,
+          pendingGoal: mode === "home-no-goal" ? 3 : null,
+          latestCompletedGoal: emptyDay ? null : 3,
           days: Array.from({ length: 7 }, (_, i) => ({
             date: `2026-11-${24 + i}`,
             count: 1,
@@ -144,9 +159,17 @@ createServer((request, response) => {
           })),
           recentWords: [word],
           lastTestAt: previousTest,
-          now: Date.now(),
+          now:
+            mode === "home-day-rollover"
+              ? Date.parse(
+                  state.dayReset
+                    ? "2026-12-05T03:00:00.100Z"
+                    : "2026-12-05T02:59:59.800Z",
+                )
+              : Date.now(),
         }),
       );
+    }
     if (url.pathname === "/api/tests/session")
       return response.end(
         JSON.stringify({

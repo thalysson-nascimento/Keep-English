@@ -9,7 +9,6 @@ import { createPrismaWordsRepository } from "../src/features/words/infrastructur
 import { createPrismaDailyGoalsRepository } from "../src/features/home/infrastructure/prisma-daily-goals-repository";
 import { getDateKey } from "../src/features/home/domain/home-date";
 import { getTestAccessData } from "../src/features/tests/application/get-test-access-data";
-import { createVocabularyQuestions } from "../src/features/tests/domain/vocabulary-test";
 import { createPrismaStudyExamRepository } from "../src/features/tests/infrastructure/prisma-study-exam-repository";
 import {
   confirmReward,
@@ -133,10 +132,7 @@ test(
         owner,
         now,
       );
-      const attempt = await examRepository.open(
-        access,
-        createVocabularyQuestions(access.words, 3),
-      );
+      const attempt = await examRepository.open(access);
       assert.ok(attempt);
       const answers = attempt.questions.map((question) => ({
         wordId: question.id,

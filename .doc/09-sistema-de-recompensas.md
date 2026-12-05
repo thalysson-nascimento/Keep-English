@@ -10,11 +10,13 @@ A migração `20261203000000_study_rewards_and_stars` preserva o saldo existente
 
 Adicionar palavras isoladas concede zero XP. Metas de 3, 5, 10, 15 e 20 palavras concedem, respectivamente, 6, 10, 20, 30 e 40 XP ao atingir 100%. A recompensa tem chave única por usuário e dia. Continuar adicionando palavras, excluir/recriar palavras ou mudar a meta não repete esse pagamento.
 
-A primeira configuração ativa a meta do dia. Alterações posteriores são agendadas para o próximo dia de estudo; a meta continua valendo nos dias seguintes até outra alteração entrar em vigor. O cadastro de palavras permanece disponível depois de concluir a meta. Os registros históricos de metas são preservados.
+A primeira configuração ativa a meta do dia. Somente uma meta registrada para a própria data libera o cadastro: metas de dias anteriores não são reaproveitadas como ativas. Alterações posteriores são agendadas explicitamente para o próximo dia de estudo. Uma meta já agendada para a data atual conta como definida; sem esse registro, é necessário habilitar a meta novamente. O cadastro de palavras permanece disponível depois de concluir a meta. Os registros históricos de metas são preservados.
 
 ## Provas e tentativas
 
-`StudyExam` fixa a meta e as questões na criação da prova. `StudyTestSession` identifica uma tentativa e sua posição em relação ao último resultado confirmado. O servidor valida propriedade, sessão, IDs das questões e respostas, calcula os acertos e grava o resultado em `VocabularyTest`.
+`StudyExam` fixa a meta na criação da prova. `StudyTestSession` identifica cada tentativa, sua posição em relação ao último resultado confirmado e as questões sorteadas para ela. Cada nova tentativa usa uma amostra aleatória de todo o vocabulário salvo pelo usuário, incluindo palavras antigas. A quantidade de questões e a escolha entre digitação e múltipla escolha seguem as mesmas regras. Reabrir uma tentativa ainda em andamento preserva seu sorteio. O servidor valida propriedade, sessão, IDs das questões e respostas contra esse conjunto persistido, calcula os acertos e grava o resultado em `VocabularyTest`.
+
+A migração `20261205000000_attempt_question_snapshots` adiciona o conjunto de questões por tentativa e copia os conjuntos das sessões anteriores. A coluna aceita nulo durante a troca de versão, com leitura compatível do conjunto antigo, preservando provas em andamento. Nenhuma recompensa ou histórico é apagado. O histórico compara a proporção real de acertos para mostrar a melhor tentativa mesmo quando a quantidade de palavras disponíveis mudou.
 
 | Aproveitamento real | Estrelas | XP da prova |
 | --- | --- | --- |

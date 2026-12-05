@@ -9,6 +9,8 @@ node --import tsx --test tests/study-rewards.test.ts
 
 Usa um schema PostgreSQL temporário e isolado, com contas descartáveis, para aplicar as migrações e validar a preservação do saldo anterior, metas com recompensa única, alterações para o próximo dia, repetição com diferença positiva, sessões idempotentes/concorrentes, nova prova premiável após 30 minutos, histórico agrupado e saldo idêntico no header e no ranking. Também verifica estrelas sem atribuição retroativa e exclusão em cascata. As contas reais não são usadas. Os testes de domínio cobrem todos os limiares, a tabela oficial completa, valores inválidos, poucas questões, desempates e mudança de dia no fuso do app. Consulte `.doc/09-sistema-de-recompensas.md` para as regras e a migração.
 
+A regressão também rejeita cadastro sem meta da data atual, ignora metas vencidas, impede que a repetição da ativação agende o dia seguinte e valida questões aleatórias por tentativa sobre o catálogo completo. Confere persistência do conjunto em andamento, compatibilidade de sessões antigas, correção no servidor contra o conjunto sorteado e melhor histórico com quantidades diferentes de questões.
+
 ## Assinatura Google Play
 
 ```text
@@ -43,7 +45,7 @@ node tests/preview-test-access.mjs
 node --test tests/test-access-flow.test.mjs
 ```
 
-Execute o segundo comando em outro terminal. Os componentes reais usam respostas HTTP e ponte Android simuladas. Os cenários verificam fechamento do modal, atualização do acesso sem navegação automática, desaparecimento do botão de anúncio, início de uma sessão nova, confirmação atrasada, recompensa já verificada, vídeo incompleto e falhas de anúncio/verificação. O botão permanece bloqueado até a confirmação do servidor.
+Execute o segundo comando em outro terminal. Os componentes reais usam respostas HTTP e ponte Android simuladas. Os cenários verificam fechamento do modal, atualização do acesso sem navegação automática, desaparecimento do botão de anúncio, início de uma sessão nova, confirmação atrasada, recompensa já verificada, vídeo incompleto e falhas de anúncio/verificação. O botão permanece bloqueado até a confirmação do servidor. Também verificam que o cadastro de palavras só é liberado após confirmar a meta da data atual e que a virada do dia atualiza esse bloqueio uma única vez.
 
 ## Anúncios recompensados
 

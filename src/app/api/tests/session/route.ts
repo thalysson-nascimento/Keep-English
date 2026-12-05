@@ -2,10 +2,6 @@ import { getSessionFromHeaders } from "@/core/auth/session";
 import { getUserEntitlements } from "@/features/billing/infrastructure/billing-service";
 import { createPrismaDailyGoalsRepository } from "@/features/home/infrastructure/prisma-daily-goals-repository";
 import { getTestAccessData } from "@/features/tests/application/get-test-access-data";
-import {
-  createVocabularyQuestions,
-  getVocabularyTestQuestionCount,
-} from "@/features/tests/domain/vocabulary-test";
 import { createPrismaTestsRepository } from "@/features/tests/infrastructure/prisma-tests-repository";
 import { createPrismaWordsRepository } from "@/features/words/infrastructure/prisma-words-repository";
 import { createPrismaStudyExamRepository } from "@/features/tests/infrastructure/prisma-study-exam-repository";
@@ -39,14 +35,6 @@ export async function GET(request: Request) {
     entitlements.unlimitedTests,
   );
 
-  const questions = createVocabularyQuestions(
-    data.words,
-    getVocabularyTestQuestionCount(
-      data.goal,
-      data.words.length,
-      data.unlimitedTests,
-    ),
-  );
   if (getTestLockReason({ ...data, wordCount: data.words.length }, data.now)) {
     return Response.json({
       ...data,
@@ -57,7 +45,6 @@ export async function GET(request: Request) {
   }
   const exam = await createPrismaStudyExamRepository(userId).open(
     data,
-    questions,
     retry.data,
   );
   if (!exam)

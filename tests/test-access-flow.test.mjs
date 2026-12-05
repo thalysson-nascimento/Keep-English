@@ -9,6 +9,8 @@ for (const mode of [
   "incomplete",
   "ad-error",
   "verification-error",
+  "home-no-goal",
+  "home-day-rollover",
 ]) {
   test(`rewarded test access: ${mode}`, () =>
     checkBrowserPage(`http://127.0.0.1:8769/?mode=${mode}`));

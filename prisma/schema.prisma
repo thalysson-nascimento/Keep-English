@@ -172,6 +172,7 @@ model StudyTestSession {
   examId      String
   exam        StudyExam       @relation(fields: [examId], references: [id], onDelete: Cascade)
   afterTestId String
+  questions   Json?
   createdAt   DateTime        @default(now())
   result      VocabularyTest?
 

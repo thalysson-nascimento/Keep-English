@@ -17,6 +17,63 @@ function button(text) {
 export async function checkTestAccessFlow() {
   const mode = new URLSearchParams(location.search).get("mode");
   try {
+    if (mode === "home-no-goal") {
+      const addWord = () =>
+        document.querySelector('button[aria-label="Anotar palavra"]');
+      await waitFor(addWord, "daily goal gate");
+      assert(
+        addWord().disabled,
+        "Words stay blocked until today's goal is defined",
+      );
+      button("3").click();
+      assert(
+        addWord().disabled,
+        "Selecting a goal alone must not unlock word creation",
+      );
+      (
+        await waitFor(() => {
+          const enable = button("Habilitar meta diária");
+          return enable && !enable.disabled && enable;
+        }, "enable daily goal")
+      ).click();
+      await waitFor(
+        () => addWord() && !addWord().disabled,
+        "confirmed daily goal unlocks word creation",
+      );
+      document.body.dataset.testResult = "passed";
+      return;
+    }
+    if (mode === "home-day-rollover") {
+      const originalFetch = window.fetch;
+      let homeRequests = 0;
+      window.fetch = (...args) => {
+        if (String(args[0]) === "/api/home") {
+          homeRequests++;
+          if (window.studyDayAdvanced)
+            args[1] = { ...args[1], headers: { "x-study-next-day": "1" } };
+        }
+        return originalFetch(...args);
+      };
+      const addWord = () =>
+        document.querySelector('button[aria-label="Anotar palavra"]');
+      await waitFor(
+        () => addWord() && !addWord().disabled,
+        "previous day active goal",
+      );
+      const initialRequests = homeRequests;
+      window.advanceStudyDay();
+      await waitFor(
+        () => addWord()?.disabled,
+        "new study day requires its own goal",
+      );
+      await new Promise((done) => setTimeout(done, 1200));
+      assert(
+        homeRequests === initialRequests + 1,
+        "The day change refreshes account data once",
+      );
+      document.body.dataset.testResult = "passed";
+      return;
+    }
     if (location.pathname === "/teste") {
       await waitFor(() => button("Começar teste"), "new test intro");
       assert(

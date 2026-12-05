@@ -43,9 +43,8 @@ export function createPrismaDailyGoalsRepository(
     },
 
     findToday(dateKey) {
-      return prisma.dailyGoal.findFirst({
-        where: { userId, dateKey: { lte: dateKey } },
-        orderBy: { dateKey: "desc" },
+      return prisma.dailyGoal.findUnique({
+        where: { userId_dateKey: { userId, dateKey } },
         select: { dateKey: true, goal: true },
       });
     },
@@ -54,11 +53,11 @@ export function createPrismaDailyGoalsRepository(
       await prisma.$transaction(
         async (transaction) => {
           await lockStudyAccount(transaction, userId);
-          const active = await transaction.dailyGoal.findFirst({
-            where: { userId, dateKey: { lte: dateKey } },
-            orderBy: { dateKey: "desc" },
-            select: { id: true },
+          const active = await transaction.dailyGoal.findUnique({
+            where: { userId_dateKey: { userId, dateKey } },
+            select: { goal: true },
           });
+          if (active?.goal === goal) return;
           const effectiveDate = active ? shiftDateKey(dateKey, 1) : dateKey;
           await transaction.dailyGoal.upsert({
             where: { userId_dateKey: { userId, dateKey: effectiveDate } },

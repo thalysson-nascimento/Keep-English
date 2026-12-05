@@ -7,6 +7,8 @@ import type {
 } from "@/features/words/application/words-repository";
 import type { NewWord, Word } from "@/features/words/domain/word";
 import { getPrismaClient } from "@/core/database/prisma";
+import { DailyGoalRequiredError } from "@/features/words/application/words-repository";
+import { getDateKey } from "@/features/home/domain/home-date";
 import {
   lockStudyAccount,
   rewardDailyGoal,
@@ -51,23 +53,25 @@ export function createPrismaWordsRepository(
         return await prisma.$transaction(
           async (transaction) => {
             await lockStudyAccount(transaction, userId);
+            if (goalCompletion.dateKey !== getDateKey(new Date()))
+              throw new DailyGoalRequiredError();
+            const activeGoal = await transaction.dailyGoal.findUnique({
+              where: {
+                userId_dateKey: { userId, dateKey: goalCompletion.dateKey },
+              },
+              select: { goal: true },
+            });
+            if (!activeGoal) throw new DailyGoalRequiredError();
             const record = await transaction.word.create({
               data: { ...word, userId },
               select: wordSelect,
             });
-            // Read the active goal inside the transaction; browser-provided reward values are never trusted.
-            const activeGoal = await transaction.dailyGoal.findFirst({
-              where: { userId, dateKey: { lte: goalCompletion.dateKey } },
-              orderBy: { dateKey: "desc" },
-              select: { goal: true },
-            });
-            if (activeGoal)
-              await rewardDailyGoal(
-                transaction,
-                userId,
-                goalCompletion.dateKey,
-                activeGoal.goal,
-              );
+            await rewardDailyGoal(
+              transaction,
+              userId,
+              goalCompletion.dateKey,
+              activeGoal.goal,
+            );
 
             return toWord(record);
           },

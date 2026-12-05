@@ -20,7 +20,6 @@ export interface ExamCompletion {
 export interface StudyExamRepository {
   open(
     data: TestAccessData,
-    questions: VocabularyQuestion[],
     retryExamId?: string,
   ): Promise<{
     sessionId: string;
