@@ -82,3 +82,44 @@ test("invite codes accept only short url-safe tokens", () => {
   assert.equal(isReferralCode("x".repeat(17)), false);
   assert.equal(isReferralCode(null), false);
 });
+
+test("sharing uses the native sheet and falls back to copying", async () => {
+  const { shareReferralLink } =
+    await import("../src/features/referral/presentation/share-referral-link");
+  const link = { url: "https://keep.example/registro?ref=a1cs_TQy" };
+  const copied: string[] = [];
+  const writeText = async (value: string) => {
+    copied.push(value);
+  };
+  assert.equal(
+    await shareReferralLink(link, "Join me", {
+      share: async () => {},
+      writeText,
+    }),
+    "shared",
+  );
+  assert.equal(
+    await shareReferralLink(link, "Join me", {
+      share: async () => {
+        throw new DOMException("", "AbortError");
+      },
+      writeText,
+    }),
+    "cancelled",
+  );
+  assert.deepEqual(copied, []);
+  assert.equal(
+    await shareReferralLink(link, "Join me", {
+      share: async () => {
+        throw new Error("not allowed");
+      },
+      writeText,
+    }),
+    "copied",
+  );
+  assert.equal(
+    await shareReferralLink(link, "Join me", { writeText }),
+    "copied",
+  );
+  assert.deepEqual(copied, [link.url, link.url]);
+});

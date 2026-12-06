@@ -6,6 +6,7 @@ import { z } from "zod";
 import { SignOutButton } from "@/features/auth/presentation/sign-out-button";
 import { DeleteAccountButton } from "@/features/profile/presentation/delete-account-button";
 import { SubscriptionCard } from "@/features/billing/presentation/subscription-card";
+import { ReferralCard } from "@/features/referral/presentation/referral-card";
 import { getIntlLocale } from "@/shared/i18n/config";
 import { useI18n } from "@/shared/i18n/locale-provider";
 import styles from "./profile-screen.module.css";
@@ -201,6 +202,7 @@ export function ProfileScreen() {
       </section>
 
       <SubscriptionCard />
+      <ReferralCard />
       <SignOutButton />
       <DeleteAccountButton />
     </div>

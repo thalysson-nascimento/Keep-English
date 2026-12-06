@@ -1,0 +1,74 @@
+.card {
+  padding: 20px;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--line);
+}
+
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.card p {
+  line-height: 1.5;
+}
+
+.highlight {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--purple-deep);
+  color: #fff;
+  font-weight: 800;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+}
+
+.stats strong {
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.stats span,
+.note {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.share {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 13px;
+  border: none;
+  border-radius: 14px;
+  background: var(--purple-button);
+  box-shadow: 0 4px 0 var(--purple-deep-shadow);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+}
+
+.share:disabled {
+  cursor: wait;
+  opacity: 0.8;
+}
