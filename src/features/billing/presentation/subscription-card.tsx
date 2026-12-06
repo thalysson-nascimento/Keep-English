@@ -11,6 +11,7 @@ import {
   type PlayProduct,
 } from "../infrastructure/browser-play-billing";
 import {
+  hasPremiumAccess,
   requiresSubscriptionManagement,
   subscriptionManagementUrl,
 } from "../domain/subscription";
@@ -118,6 +119,22 @@ export function SubscriptionCard() {
     status?.subscription?.state,
   );
   const expiresAt = status?.subscription?.expiresAt;
+  const playPremium = hasPremiumAccess(
+    status?.subscription
+      ? {
+          state: status.subscription.state,
+          expiresAt: expiresAt ? new Date(expiresAt) : null,
+        }
+      : null,
+  );
+  const referralEndsAt = status?.referralPremiumEndsAt;
+  const formatDate = (date: string) =>
+    new Date(date).toLocaleDateString(getIntlLocale(locale));
+  const summary = playPremium
+    ? t("billing.active")
+    : referralEndsAt
+      ? t("billing.referralActive", { date: formatDate(referralEndsAt) })
+      : t("billing.description");
   return (
     <section
       aria-labelledby="subscription-heading"
@@ -125,18 +142,14 @@ export function SubscriptionCard() {
       aria-busy={loading || busy}
     >
       <h2 id="subscription-heading">{t("billing.title")}</h2>
-      <p>{premium ? t("billing.active") : t("billing.description")}</p>
+      <p>{summary}</p>
       {needsManagement && <p role="status">{t("billing.needsManagement")}</p>}
       <ul>
         <li>{t("billing.noAds")}</li>
         <li>{t("billing.unlimitedTests")}</li>
       </ul>
-      {premium && expiresAt && (
-        <p>
-          {t("billing.validUntil", {
-            date: new Date(expiresAt).toLocaleDateString(getIntlLocale(locale)),
-          })}
-        </p>
+      {playPremium && expiresAt && (
+        <p>{t("billing.validUntil", { date: formatDate(expiresAt) })}</p>
       )}
       {status?.subscription && (
         <a className={styles.primary} href={subscriptionManagementUrl}>
@@ -195,7 +208,7 @@ export function SubscriptionCard() {
         <Link href="/termos">{t("billing.terms")}</Link> ·{" "}
         <Link href="/privacidade">{t("billing.privacy")}</Link>
       </p>
-      {premium && (
+      {playPremium && (
         <p className={styles.terms}>
           {t("billing.deletionNotice")}{" "}
           <a href={subscriptionManagementUrl}>{t("billing.manage")}</a>

@@ -13,6 +13,8 @@ import {
   premiumBasePlanId,
   premiumProductId,
 } from "../domain/subscription";
+import { isReferralPremiumActive } from "@/features/referral/domain/referral";
+import { getReferralPremiumEndsAt } from "@/features/referral/infrastructure/prisma-referral-repository";
 import { createBillingRepository } from "./prisma-billing-repository";
 import {
   createGooglePlayGateway,
@@ -21,12 +23,15 @@ import {
 import type { BillingStatus } from "../application/billing-api.schema";
 
 export async function getUserEntitlements(userId: string) {
-  const subscription = await readVerifiedSubscription(
-    userId,
-    createBillingRepository(),
-    new Date(),
+  const now = new Date();
+  const [subscription, referralPremiumEndsAt] = await Promise.all([
+    readVerifiedSubscription(userId, createBillingRepository(), now),
+    getReferralPremiumEndsAt(userId),
+  ]);
+  return getPremiumEntitlements(
+    hasPremiumAccess(subscription, now) ||
+      isReferralPremiumActive(referralPremiumEndsAt, now),
   );
-  return getPremiumEntitlements(hasPremiumAccess(subscription));
 }
 
 async function readVerifiedSubscription(
@@ -59,13 +64,23 @@ export async function getBillingStatus(userId: string): Promise<BillingStatus> {
   const accountId = getGooglePlayAccountId(userId);
   await repository.ensureAccountId(userId, accountId);
   const now = new Date();
-  const subscription = await readVerifiedSubscription(userId, repository, now);
+  const [subscription, referralPremiumEndsAt] = await Promise.all([
+    readVerifiedSubscription(userId, repository, now),
+    getReferralPremiumEndsAt(userId),
+  ]);
+  const referralPremium = isReferralPremiumActive(referralPremiumEndsAt, now);
   return {
     available: isPlayBillingConfigured(),
     accountId,
     productId: premiumProductId,
     basePlanId: premiumBasePlanId,
-    entitlements: getPremiumEntitlements(hasPremiumAccess(subscription, now)),
+    entitlements: getPremiumEntitlements(
+      hasPremiumAccess(subscription, now) || referralPremium,
+    ),
+    referralPremiumEndsAt:
+      referralPremium && referralPremiumEndsAt
+        ? referralPremiumEndsAt.toISOString()
+        : null,
     subscription: subscription
       ? {
           state: subscription.state,

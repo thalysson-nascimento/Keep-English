@@ -191,3 +191,30 @@ test(
       assert.equal(await getReferralPremiumEndsAt(loner), null);
     }),
 );
+
+test(
+  "referral premium unlocks entitlements while it lasts",
+  { timeout: 300000 },
+  () =>
+    withIsolatedDatabase(async (prisma, createUser) => {
+      const { getUserEntitlements, getBillingStatus } =
+        await import("../src/features/billing/infrastructure/billing-service");
+      const referrer = await createUser();
+      assert.equal((await getUserEntitlements(referrer)).unlimitedTests, false);
+
+      const { code } = await getOrCreateReferralLink(referrer, new Date());
+      const friend = await createUser();
+      await attachReferral(code, friend, new Date());
+      await completeFirstDailyGoal(friend);
+      assert.equal((await getUserEntitlements(referrer)).unlimitedTests, true);
+      const status = await getBillingStatus(referrer);
+      assert.equal(status.entitlements.adsDisabled, true);
+      assert.ok(status.referralPremiumEndsAt);
+
+      await prisma.referral.updateMany({
+        where: { referrerId: referrer },
+        data: { premiumEndsAt: new Date(Date.now() - 1000) },
+      });
+      assert.equal((await getUserEntitlements(referrer)).unlimitedTests, false);
+    }),
+);

@@ -21,5 +21,6 @@ export const billingStatusSchema = z.object({
       autoRenewing: z.boolean(),
     })
     .nullable(),
+  referralPremiumEndsAt: z.string().datetime().nullable(),
 });
 export type BillingStatus = z.infer<typeof billingStatusSchema>;

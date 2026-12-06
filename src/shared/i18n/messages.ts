@@ -327,6 +327,7 @@ const en = {
   "billing.noAds": "No ads in the app",
   "billing.unlimitedTests": "Unlimited vocabulary tests",
   "billing.validUntil": "Access until {date}.",
+  "billing.referralActive": "Premium from referrals until {date}.",
   "billing.manage": "Manage or cancel on Google Play",
   "billing.androidOnly":
     "Use the updated Android app from Google Play to subscribe.",
@@ -752,6 +753,7 @@ const ptBR = {
   "billing.noAds": "Sem anúncios no aplicativo",
   "billing.unlimitedTests": "Testes de vocabulário ilimitados",
   "billing.validUntil": "Acesso até {date}.",
+  "billing.referralActive": "Premium por indicação até {date}.",
   "billing.manage": "Gerenciar ou cancelar na Google Play",
   "billing.androidOnly":
     "Use a versão atualizada do aplicativo Android da Google Play para assinar.",
