@@ -5,6 +5,7 @@ import {
   getLinkExpiresAt,
   getNextPremiumPeriod,
   isLinkActive,
+  isReferralCode,
   isReferralPremiumActive,
   shouldShowReferralBanner,
 } from "../src/features/referral/domain/referral";
@@ -72,4 +73,12 @@ test("banner shows at most once a week for non-premium users who never referred"
   );
   assert.equal(shouldShowReferralBanner({ ...base, hasReferred: true }), false);
   assert.equal(shouldShowReferralBanner({ ...base, isPremium: true }), false);
+});
+
+test("invite codes accept only short url-safe tokens", () => {
+  assert.equal(isReferralCode("a1cs_TQy"), true);
+  assert.equal(isReferralCode("abc"), false);
+  assert.equal(isReferralCode("bad code!"), false);
+  assert.equal(isReferralCode("x".repeat(17)), false);
+  assert.equal(isReferralCode(null), false);
 });

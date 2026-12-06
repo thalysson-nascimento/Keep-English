@@ -218,3 +218,44 @@ test(
       assert.equal((await getUserEntitlements(referrer)).unlimitedTests, false);
     }),
 );
+
+test(
+  "email sign-up attaches the invite cookie without blocking",
+  { timeout: 300000 },
+  () =>
+    withIsolatedDatabase(async (prisma, createUser) => {
+      process.env.BETTER_AUTH_URL ||= "http://localhost:3000";
+      process.env.BETTER_AUTH_SECRET ||= randomUUID() + randomUUID();
+      const { createAuth } = await import("../src/core/auth/auth");
+      const auth = createAuth();
+      const referrer = await createUser();
+      const { code } = await getOrCreateReferralLink(referrer, new Date());
+      const signUp = (email: string, cookie: string) =>
+        auth.api.signUpEmail({
+          body: {
+            name: "Friend",
+            email,
+            password: "referral-pass-123",
+            avatar: "🦔",
+          },
+          headers: new Headers({ cookie }),
+        });
+
+      const invited = await signUp(
+        `${randomUUID()}@example.com`,
+        `keep_referral=${code}`,
+      );
+      const referral = await prisma.referral.findUnique({
+        where: { referredUserId: invited.user.id },
+        select: { referrerId: true },
+      });
+      assert.equal(referral?.referrerId, referrer);
+
+      const broken = await signUp(
+        `${randomUUID()}@example.com`,
+        "keep_referral=unknown-code",
+      );
+      assert.ok(broken.user.id);
+      assert.equal(await prisma.referral.count(), 1);
+    }),
+);

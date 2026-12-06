@@ -3,6 +3,13 @@ const dayInMs = 86_400_000;
 export const referralLinkDays = 7;
 export const referralPremiumDays = 7;
 export const referralBannerIntervalDays = 7;
+export const referralCookieName = "keep_referral";
+
+export function isReferralCode(
+  value: string | null | undefined,
+): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{6,16}$/.test(value);
+}
 
 function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * dayInMs);

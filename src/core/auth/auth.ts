@@ -4,6 +4,11 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { getPrismaClient } from "@/core/database/prisma";
 import { avatarSchema, defaultAvatar } from "@/features/auth/domain/avatars";
+import {
+  isReferralCode,
+  referralCookieName,
+} from "@/features/referral/domain/referral";
+import { attachReferral } from "@/features/referral/infrastructure/prisma-referral-repository";
 
 function getRequiredEnvironmentVariable(name: string): string {
   const value = process.env[name]?.trim();
@@ -35,6 +40,16 @@ function getAuthBaseURL(): string {
   }
 
   return baseURL;
+}
+
+// A broken invite must never block the sign-up itself.
+async function attachInvite(userId: string, code: string | null | undefined) {
+  if (!isReferralCode(code)) return;
+  try {
+    await attachReferral(code, userId, new Date());
+  } catch (error) {
+    console.error("Could not attach referral invite.", error);
+  }
 }
 
 export function createAuth() {
@@ -76,7 +91,14 @@ export function createAuth() {
               return false;
             }
           },
-          async after(user) {
+          async after(user, context) {
+            await attachInvite(user.id, context?.getCookie(referralCookieName));
+            if (context) {
+              context.setCookie(referralCookieName, "", {
+                maxAge: 0,
+                path: "/",
+              });
+            }
             await prisma.$transaction([
               prisma.word.updateMany({
                 where: { userId: null },

@@ -6,7 +6,11 @@ import { ArrowLeft, Eye, EyeOff, KeyRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  isReferralCode,
+  referralCookieName,
+} from "@/features/referral/domain/referral";
 import { useI18n } from "@/shared/i18n/locale-provider";
 import styles from "./auth-form.module.css";
 
@@ -26,10 +30,7 @@ export function AuthFormSkeleton() {
   );
 }
 
-export function AuthForm({
-  mode,
-  token,
-}: AuthFormProps) {
+export function AuthForm({ mode, token }: AuthFormProps) {
   const { t } = useI18n();
   const router = useRouter();
 
@@ -44,6 +45,15 @@ export function AuthForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isRegistering = mode === "register";
+
+  useEffect(() => {
+    if (!isRegistering) return;
+    const code = new URLSearchParams(window.location.search).get("ref");
+    if (!isReferralCode(code)) return;
+    // Kept for 7 days so the invite survives redirects before the account is created.
+    document.cookie = `${referralCookieName}=${code}; Max-Age=604800; Path=/; SameSite=Lax`;
+  }, [isRegistering]);
+
   const isForgotPassword = mode === "forgot";
   const isResettingPassword = mode === "reset";
 
