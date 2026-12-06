@@ -1,5 +1,6 @@
 "use client";
 
+import { ReferralBanner } from "@/features/referral/presentation/referral-banner";
 import {
   ApiRequestError,
   notifyAccountDataChanged,
@@ -367,6 +368,8 @@ function HomeDashboard({
           : `${greeting}! `}
         {!initialData.goalReached && t("home.greeting.prompt")}
       </p>
+
+      <ReferralBanner />
 
       <section aria-label={t("home.summary.aria")} className={styles.hero}>
         <small>{t("home.summary.label")}</small>
