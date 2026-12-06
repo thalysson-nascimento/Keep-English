@@ -259,3 +259,71 @@ test(
       assert.equal(await prisma.referral.count(), 1);
     }),
 );
+
+test(
+  "referral API needs a session and same-origin posts",
+  { timeout: 300000 },
+  () =>
+    withIsolatedDatabase(async () => {
+      process.env.BETTER_AUTH_URL ||= "http://localhost:3000";
+      process.env.BETTER_AUTH_SECRET ||= randomUUID() + randomUUID();
+      const { createAuth } = await import("../src/core/auth/auth");
+      const { GET } = await import("../src/app/api/referral/route");
+      const { POST } = await import("../src/app/api/referral/link/route");
+      const base = process.env.BETTER_AUTH_URL;
+      const statusUrl = `${base}/api/referral`;
+      const linkUrl = `${base}/api/referral/link`;
+      assert.equal((await GET(new Request(statusUrl))).status, 401);
+      assert.equal(
+        (
+          await POST(
+            new Request(linkUrl, { method: "POST", headers: { Origin: base } }),
+          )
+        ).status,
+        401,
+      );
+
+      const { headers } = await createAuth().api.signUpEmail({
+        body: {
+          name: "Referrer",
+          email: `${randomUUID()}@example.com`,
+          password: "referral-pass-123",
+          avatar: "🦔",
+        },
+        returnHeaders: true,
+      });
+      const cookie = (headers.get("set-cookie") ?? "").split(";")[0];
+      assert.ok(cookie);
+
+      assert.equal(
+        (
+          await POST(
+            new Request(linkUrl, {
+              method: "POST",
+              headers: { cookie, Origin: "https://foreign.example" },
+            }),
+          )
+        ).status,
+        403,
+      );
+      const post = () =>
+        POST(
+          new Request(linkUrl, {
+            method: "POST",
+            headers: { cookie, Origin: base },
+          }),
+        );
+      const first = await (await post()).json();
+      const second = await (await post()).json();
+      assert.equal(first.url, second.url);
+      assert.match(first.url, /\/registro\?ref=[A-Za-z0-9_-]{6,16}$/);
+
+      const status = await (
+        await GET(new Request(statusUrl, { headers: { cookie } }))
+      ).json();
+      assert.equal(status.link.url, first.url);
+      assert.equal(status.hasReferred, false);
+      assert.equal(status.isPremium, false);
+      assert.equal(status.premiumEndsAt, null);
+    }),
+);
