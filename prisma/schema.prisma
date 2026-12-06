@@ -26,6 +26,9 @@ model User {
   playSubscriptions    PlaySubscription[]
   studyRewards         StudyReward[]
   studyExams           StudyExam[]
+  referralLinks        ReferralLink[]
+  referralsMade        Referral[]            @relation("ReferralReferrer")
+  referredBy           Referral?             @relation("ReferralReferred")
 }
 
 model Session {
@@ -211,4 +214,32 @@ model PlaySubscription {
   updatedAt      DateTime  @updatedAt
 
   @@index([userId, expiresAt])
+}
+
+model ReferralLink {
+  id         String     @id @default(cuid())
+  code       String     @unique
+  referrerId String
+  referrer   User       @relation(fields: [referrerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime   @default(now())
+  expiresAt  DateTime
+  referrals  Referral[]
+
+  @@index([referrerId, expiresAt])
+}
+
+model Referral {
+  id              String       @id @default(cuid())
+  linkId          String
+  link            ReferralLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  referrerId      String
+  referrer        User         @relation("ReferralReferrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  referredUserId  String       @unique
+  referredUser    User         @relation("ReferralReferred", fields: [referredUserId], references: [id], onDelete: Cascade)
+  createdAt       DateTime     @default(now())
+  convertedAt     DateTime?
+  premiumStartsAt DateTime?
+  premiumEndsAt   DateTime?
+
+  @@index([referrerId, premiumEndsAt])
 }
