@@ -96,3 +96,13 @@ node tests/preview-delete-account.mjs
 ```
 
 Abra o endereço local informado. O componente e as traduções são os reais; o serviço de autenticação é substituído apenas nessa prévia. Isso permite conferir Cancelar, Excluir, Aguarde..., erro, sessão antiga e retorno ao login, sem apagar nenhuma conta. Essa prévia não comprova exclusão no banco.
+
+## Indicação de amigos
+
+```text
+node --import tsx --test tests/referral.test.ts
+node --import ./scripts/with-project-variables.mjs --import ./tests/server-only-hook.mjs --import tsx --test tests/referral.integration.test.ts
+node tests/preview-referral.mjs
+```
+
+O teste de integração usa um schema PostgreSQL temporário e aplica todas as migrações. Ele cobre link de 7 dias, convite inválido, vencido ou do próprio usuário, cadastro por email com o cookie `keep_referral`, conversão só na primeira meta diária, acúmulo de 7 dias por amigo (inclusive conversões simultâneas), Premium nas permissões, API com sessão e origem e Premium preservado quando o amigo apaga a conta. A prévia (`?state=new|pending|premium`) mostra o banner e o card reais com a API simulada.

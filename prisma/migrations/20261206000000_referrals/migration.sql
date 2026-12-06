@@ -15,7 +15,7 @@ CREATE TABLE "Referral" (
     "id" TEXT NOT NULL,
     "linkId" TEXT NOT NULL,
     "referrerId" TEXT NOT NULL,
-    "referredUserId" TEXT NOT NULL,
+    "referredUserId" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "convertedAt" TIMESTAMP(3),
     "premiumStartsAt" TIMESTAMP(3),
@@ -46,7 +46,7 @@ ALTER TABLE "Referral" ADD CONSTRAINT "Referral_linkId_fkey" FOREIGN KEY ("linkI
 ALTER TABLE "Referral" ADD CONSTRAINT "Referral_referrerId_fkey" FOREIGN KEY ("referrerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Referral" ADD CONSTRAINT "Referral_referredUserId_fkey" FOREIGN KEY ("referredUserId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "Referral" ADD CONSTRAINT "Referral_referredUserId_fkey" FOREIGN KEY ("referredUserId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 
 COMMIT;

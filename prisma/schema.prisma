@@ -234,8 +234,9 @@ model Referral {
   link            ReferralLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
   referrerId      String
   referrer        User         @relation("ReferralReferrer", fields: [referrerId], references: [id], onDelete: Cascade)
-  referredUserId  String       @unique
-  referredUser    User         @relation("ReferralReferred", fields: [referredUserId], references: [id], onDelete: Cascade)
+  // Nullable so earned premium survives the friend deleting their account.
+  referredUserId  String?      @unique
+  referredUser    User?        @relation("ReferralReferred", fields: [referredUserId], references: [id], onDelete: SetNull)
   createdAt       DateTime     @default(now())
   convertedAt     DateTime?
   premiumStartsAt DateTime?

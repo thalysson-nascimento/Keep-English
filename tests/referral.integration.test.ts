@@ -327,3 +327,28 @@ test(
       assert.equal(status.premiumEndsAt, null);
     }),
 );
+
+test(
+  "earned referral premium survives the friend deleting their account",
+  { timeout: 300000 },
+  () =>
+    withIsolatedDatabase(async (prisma, createUser) => {
+      const referrer = await createUser();
+      const { code } = await getOrCreateReferralLink(referrer, new Date());
+      const friend = await createUser();
+      await attachReferral(code, friend, new Date());
+      await completeFirstDailyGoal(friend);
+      const endsAt = await getReferralPremiumEndsAt(referrer);
+      assert.ok(endsAt);
+
+      await prisma.user.delete({ where: { id: friend } });
+      assert.equal(
+        (await getReferralPremiumEndsAt(referrer))?.getTime(),
+        endsAt.getTime(),
+      );
+      assert.equal(
+        (await getReferralSummary(referrer, new Date())).convertedCount,
+        1,
+      );
+    }),
+);
