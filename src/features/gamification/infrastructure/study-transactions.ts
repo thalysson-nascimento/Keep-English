@@ -1,6 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { getDateStart } from "@/features/home/domain/home-date";
+import { convertReferral } from "@/features/referral/infrastructure/prisma-referral-repository";
 import { getDailyGoalReward } from "../domain/study-rewards";
 
 // Serialize study mutations per account, including parallel requests from different devices.
@@ -31,6 +32,7 @@ export async function rewardDailyGoal(
     data: { userId, dateKey, goal, xp },
     select: { id: true },
   });
+  await convertReferral(transaction, userId, new Date());
   await transaction.studyReward.create({
     data: {
       userId,

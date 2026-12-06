@@ -6,7 +6,11 @@ import type {
   ReferralLinkData,
   ReferralSummary,
 } from "../application/referral-repository";
-import { canAttachReferral, getLinkExpiresAt } from "../domain/referral";
+import {
+  canAttachReferral,
+  getLinkExpiresAt,
+  getNextPremiumPeriod,
+} from "../domain/referral";
 
 function isUniqueViolation(error: unknown): boolean {
   return (
@@ -99,6 +103,39 @@ export async function getReferralPremiumEndsAt(
     _max: { premiumEndsAt: true },
   });
   return result._max.premiumEndsAt;
+}
+
+// Runs inside the transaction that records a DailyGoalCompletion.
+export async function convertReferral(
+  transaction: Prisma.TransactionClient,
+  userId: string,
+  now: Date,
+): Promise<void> {
+  const completions = await transaction.dailyGoalCompletion.count({
+    where: { userId },
+  });
+  if (completions !== 1) return;
+  const referral = await transaction.referral.findFirst({
+    where: { referredUserId: userId, convertedAt: null },
+    select: { id: true, referrerId: true },
+  });
+  if (!referral) return;
+  // Friends of the same referrer converting at once must chain, not overlap.
+  const lockKey = `referral:${referral.referrerId}`;
+  await transaction.$queryRaw`SELECT TRUE AS locked FROM pg_advisory_xact_lock(hashtext(${lockKey}))`;
+  const currentEndsAt = await getReferralPremiumEndsAt(
+    referral.referrerId,
+    transaction,
+  );
+  const period = getNextPremiumPeriod(currentEndsAt, now);
+  await transaction.referral.update({
+    where: { id: referral.id },
+    data: {
+      convertedAt: now,
+      premiumStartsAt: period.startsAt,
+      premiumEndsAt: period.endsAt,
+    },
+  });
 }
 
 export async function getReferralSummary(

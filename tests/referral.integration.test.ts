@@ -7,9 +7,14 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
   attachReferral,
+  convertReferral,
   getOrCreateReferralLink,
+  getReferralPremiumEndsAt,
   getReferralSummary,
 } from "../src/features/referral/infrastructure/prisma-referral-repository";
+import { getDateKey } from "../src/features/home/domain/home-date";
+import { createPrismaDailyGoalsRepository } from "../src/features/home/infrastructure/prisma-daily-goals-repository";
+import { createPrismaWordsRepository } from "../src/features/words/infrastructure/prisma-words-repository";
 
 const day = 86_400_000;
 
@@ -105,4 +110,84 @@ test("referral links and sign-up attachment", { timeout: 300000 }, () =>
     assert.equal(summary.premiumEndsAt, null);
     assert.equal(summary.link?.code, nextLink.code);
   }),
+);
+
+async function completeFirstDailyGoal(userId: string) {
+  const today = getDateKey(new Date());
+  await createPrismaDailyGoalsRepository(userId).save(today, 3);
+  const words = createPrismaWordsRepository(userId);
+  for (let i = 0; i < 3; i++) {
+    await words.create(
+      {
+        word: `word${i}`,
+        wordKey: `word${i}`,
+        translation: `palavra${i}`,
+        translationKey: `palavra${i}`,
+        example: null,
+      },
+      { dateKey: today },
+    );
+  }
+}
+
+test(
+  "first daily goal grants 7 stacking premium days",
+  { timeout: 300000 },
+  () =>
+    withIsolatedDatabase(async (prisma, createUser) => {
+      const referrer = await createUser();
+      const { code } = await getOrCreateReferralLink(referrer, new Date());
+      const [first, second, third] = [
+        await createUser(),
+        await createUser(),
+        await createUser(),
+      ];
+      for (const friend of [first, second, third]) {
+        assert.equal(await attachReferral(code, friend, new Date()), true);
+      }
+
+      const before = Date.now();
+      await completeFirstDailyGoal(first);
+      const endsAt = await getReferralPremiumEndsAt(referrer);
+      assert.ok(endsAt);
+      assert.ok(endsAt.getTime() >= before + 7 * day);
+      assert.ok(endsAt.getTime() <= Date.now() + 7 * day);
+
+      await prisma.$transaction((transaction) =>
+        convertReferral(transaction, first, new Date()),
+      );
+      assert.equal(
+        (await getReferralPremiumEndsAt(referrer))?.getTime(),
+        endsAt.getTime(),
+      );
+
+      await Promise.all([
+        completeFirstDailyGoal(second),
+        completeFirstDailyGoal(third),
+      ]);
+      const periods = await prisma.referral.findMany({
+        where: { referrerId: referrer },
+        orderBy: { premiumStartsAt: "asc" },
+        select: { premiumStartsAt: true, premiumEndsAt: true },
+      });
+      assert.equal(periods.length, 3);
+      for (let i = 1; i < periods.length; i++) {
+        assert.equal(
+          periods[i].premiumStartsAt?.getTime(),
+          periods[i - 1].premiumEndsAt?.getTime(),
+        );
+      }
+      assert.equal(
+        (await getReferralPremiumEndsAt(referrer))?.getTime(),
+        endsAt.getTime() + 14 * day,
+      );
+      assert.equal(
+        (await getReferralSummary(referrer, new Date())).convertedCount,
+        3,
+      );
+
+      const loner = await createUser();
+      await completeFirstDailyGoal(loner);
+      assert.equal(await getReferralPremiumEndsAt(loner), null);
+    }),
 );
