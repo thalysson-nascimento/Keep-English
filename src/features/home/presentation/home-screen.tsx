@@ -328,9 +328,21 @@ function HomeDashboard({
     : dailyGoalReached
       ? t("home.greeting.goalReached")
       : t("home.goal.choose");
-  const addWordLabel = initialData.goalActive
-    ? t("home.add.word")
-    : t("home.add.defineGoal");
+  const maxGoalReached =
+    dailyGoalReached &&
+    initialData.today >= goalOptions[goalOptions.length - 1];
+  const addWordLabel = !initialData.goalActive
+    ? t("home.add.defineGoal")
+    : maxGoalReached
+      ? t("home.add.goalReachedMax")
+      : dailyGoalReached
+        ? t("home.add.chooseGoal")
+        : t("home.add.word");
+  // After reaching today's goal, a bigger one reopens today instead of waiting a day.
+  const raisesTodayGoal =
+    dailyGoalReached &&
+    selectedGoal !== null &&
+    selectedGoal > initialData.today;
   const visibleWords = query.trim()
     ? searchResults
     : [
@@ -467,7 +479,7 @@ function HomeDashboard({
           >
             {isEnablingGoal
               ? t("home.goal.enabling")
-              : initialData.goalActive
+              : initialData.goalActive && !raisesTodayGoal
                 ? t("home.goal.schedule")
                 : t("home.goal.enable")}
           </button>
@@ -476,7 +488,7 @@ function HomeDashboard({
               ? t("home.goal.scheduled", { goal: initialData.pendingGoal })
               : goalMessage}
           </p>
-          {initialData.goalActive && (
+          {initialData.goalActive && !raisesTodayGoal && (
             <p className={styles.goalMessage}>{t("home.goal.tomorrow")}</p>
           )}
         </div>
@@ -599,7 +611,7 @@ function HomeDashboard({
       <div className={styles.fab}>
         <button
           aria-label={t("home.add.aria")}
-          disabled={!initialData.goalActive}
+          disabled={!initialData.goalActive || dailyGoalReached}
           onClick={() => setIsSheetOpen(true)}
           type="button"
         >

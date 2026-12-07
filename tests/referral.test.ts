@@ -123,3 +123,23 @@ test("sharing uses the native sheet and falls back to copying", async () => {
   );
   assert.deepEqual(copied, [link.url, link.url]);
 });
+
+test("sharing inside the Android app uses the native bridge", async () => {
+  const { shareReferralLink } =
+    await import("../src/features/referral/presentation/share-referral-link");
+  const link = { url: "https://keep.example/registro?ref=a1cs_TQy" };
+  const shared: string[] = [];
+  assert.equal(
+    await shareReferralLink(link, "Join me:", {
+      nativeShare: (text) => shared.push(text),
+      share: async () => {
+        throw new Error("WebView must not use the Web Share API");
+      },
+      writeText: async () => {
+        throw new Error("must not copy");
+      },
+    }),
+    "shared",
+  );
+  assert.deepEqual(shared, [`Join me: ${link.url}`]);
+});

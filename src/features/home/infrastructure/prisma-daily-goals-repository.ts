@@ -2,7 +2,10 @@ import "server-only";
 
 import type { DailyGoalsRepository } from "@/features/home/application/daily-goals-repository";
 import { getPrismaClient } from "@/core/database/prisma";
-import { lockStudyAccount } from "@/features/gamification/infrastructure/study-transactions";
+import {
+  countWordsOnDay,
+  lockStudyAccount,
+} from "@/features/gamification/infrastructure/study-transactions";
 import { shiftDateKey } from "../domain/home-date";
 import { findCurrentDailyGoal } from "./current-daily-goal";
 
@@ -57,7 +60,15 @@ export function createPrismaDailyGoalsRepository(
             dateKey,
           );
           if (active?.goal === goal) return;
-          const effectiveDate = active ? shiftDateKey(dateKey, 1) : dateKey;
+          const todayCount = active
+            ? await countWordsOnDay(transaction, userId, dateKey)
+            : 0;
+          // A bigger goal after reaching today's one reopens today; other changes wait a day.
+          const replacesToday =
+            !active || (todayCount >= active.goal && goal > todayCount);
+          const effectiveDate = replacesToday
+            ? dateKey
+            : shiftDateKey(dateKey, 1);
           await transaction.dailyGoal.upsert({
             where: { userId_dateKey: { userId, dateKey: effectiveDate } },
             create: { userId, dateKey: effectiveDate, goal },

@@ -12,6 +12,16 @@ export async function lockStudyAccount(
   await transaction.$queryRaw`SELECT TRUE AS locked FROM pg_advisory_xact_lock(hashtext(${userId}))`;
 }
 
+export function countWordsOnDay(
+  transaction: Prisma.TransactionClient,
+  userId: string,
+  dateKey: string,
+) {
+  return transaction.word.count({
+    where: { userId, createdAt: { gte: getDateStart(dateKey) } },
+  });
+}
+
 export async function rewardDailyGoal(
   transaction: Prisma.TransactionClient,
   userId: string,
@@ -23,9 +33,7 @@ export async function rewardDailyGoal(
     select: { id: true },
   });
   if (existing) return;
-  const count = await transaction.word.count({
-    where: { userId, createdAt: { gte: getDateStart(dateKey) } },
-  });
+  const count = await countWordsOnDay(transaction, userId, dateKey);
   if (count < goal) return;
   const xp = getDailyGoalReward(goal);
   const completion = await transaction.dailyGoalCompletion.create({

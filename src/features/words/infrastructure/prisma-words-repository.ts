@@ -11,6 +11,7 @@ import { DailyGoalRequiredError } from "@/features/words/application/words-repos
 import { getDateKey } from "@/features/home/domain/home-date";
 import { findCurrentDailyGoal } from "@/features/home/infrastructure/current-daily-goal";
 import {
+  countWordsOnDay,
   lockStudyAccount,
   rewardDailyGoal,
 } from "@/features/gamification/infrastructure/study-transactions";
@@ -62,6 +63,14 @@ export function createPrismaWordsRepository(
               goalCompletion.dateKey,
             );
             if (!activeGoal) throw new DailyGoalRequiredError();
+            // A reached goal must be raised before saving more words today.
+            const todayCount = await countWordsOnDay(
+              transaction,
+              userId,
+              goalCompletion.dateKey,
+            );
+            if (todayCount >= activeGoal.goal)
+              throw new DailyGoalRequiredError();
             const record = await transaction.word.create({
               data: { ...word, userId },
               select: wordSelect,

@@ -163,18 +163,20 @@ createServer((request, response) => {
         (mode === "home-no-goal" && !state.goalEnabled) ||
         (mode === "home-day-rollover" && state.dayReset);
       const emptyDay = mode === "home-no-goal" || state.dayReset;
+      const today = emptyDay ? 0 : mode === "home-day-rollover" ? 1 : 3;
+      const goal = mode === "home-completed-goal" && state.goalEnabled ? 5 : 3;
       return response.end(
         JSON.stringify({
           unlimitedTests: false,
           cooldownBypass: state.granted,
           greetingPeriod: "morning",
-          goalReached: !emptyDay,
+          goalReached: today >= goal,
           dailyRewardXp: mode === "home-completed-goal" ? 6 : 0,
           total: 1,
-          today: emptyDay ? 0 : 3,
+          today,
           week: 1,
           streak: 1,
-          goal: 3,
+          goal,
           goalActive: !noGoal,
           pendingGoal: mode === "home-no-goal" ? 3 : null,
           latestCompletedGoal: emptyDay ? null : 3,

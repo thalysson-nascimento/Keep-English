@@ -265,9 +265,21 @@ test(
       await goals.save(today, 3);
       assert.equal((await goals.findToday(today))?.goal, 20);
       assert.equal((await goals.findToday(shiftDateKey(today, 1)))?.goal, 3);
+      const newWord = (key: string) => ({
+        word: key,
+        wordKey: key,
+        translation: key,
+        translationKey: key,
+        example: null,
+      });
+      // A reached goal blocks new words until a bigger goal is enabled for today.
+      await assert.rejects(
+        words.create(newWord("blocked-after-goal"), context),
+        DailyGoalRequiredError,
+      );
       await words.delete(added.id);
       assert.equal((await progress.getTotals()).xp, 40);
-      await Promise.all([
+      const refill = await Promise.allSettled([
         words.create(
           {
             word: "last",
@@ -289,6 +301,19 @@ test(
           context,
         ),
       ]);
+      assert.equal(
+        refill.filter((result) => result.status === "fulfilled").length,
+        1,
+      );
+      assert.equal(await words.getCount(), 20);
+      // Fixture only: the exam checks below expect both words saved.
+      await prisma.word.createMany({
+        data: ["last", "extra"].map((key) => ({
+          userId: owner,
+          ...newWord(key),
+        })),
+        skipDuplicates: true,
+      });
       assert.equal((await progress.getTotals()).xp, 40);
       assert.equal(
         await prisma.studyReward.count({
@@ -296,6 +321,28 @@ test(
         }),
         1,
       );
+      const learner = randomUUID();
+      await prisma.user.create({
+        data: {
+          id: learner,
+          name: "Isolated reward fixture",
+          email: `${learner}@example.com`,
+        },
+      });
+      const learnerWords = createPrismaWordsRepository(learner);
+      const learnerGoals = createPrismaDailyGoalsRepository(learner);
+      await learnerGoals.save(today, 3);
+      for (const key of ["one", "two", "three"]) {
+        assert.ok(await learnerWords.create(newWord(key), { dateKey: today }));
+      }
+      await assert.rejects(
+        learnerWords.create(newWord("four"), { dateKey: today }),
+        DailyGoalRequiredError,
+      );
+      await learnerGoals.save(today, 5);
+      assert.equal((await learnerGoals.findToday(today))?.goal, 5);
+      assert.equal(await learnerGoals.findToday(shiftDateKey(today, 1)), null);
+      assert.ok(await learnerWords.create(newWord("four"), { dateKey: today }));
 
       async function open(retry?: string, premium = false) {
         const data = await getTestAccessData(words, goals, tests, now, premium);

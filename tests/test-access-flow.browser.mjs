@@ -21,21 +21,25 @@ export async function checkTestAccessFlow() {
       const addWord = () =>
         document.querySelector('button[aria-label="Anotar palavra"]');
       await waitFor(addWord, "completed daily goal");
+      assert(
+        addWord().disabled,
+        "A completed goal blocks word creation until a new goal",
+      );
       button("3").click();
       await waitFor(
         () => button("Definir próxima meta diária")?.disabled,
         "completed goal cannot be re-enabled",
       );
-      assert(
-        !addWord().disabled,
-        "Completed goal keeps word creation available",
-      );
       button("5").click();
+      (
+        await waitFor(() => {
+          const enable = button("Habilitar meta diária");
+          return enable && !enable.disabled && enable;
+        }, "a bigger goal can be enabled today")
+      ).click();
       await waitFor(
-        () =>
-          button("Definir próxima meta diária") &&
-          !button("Definir próxima meta diária").disabled,
-        "a different goal can be scheduled for tomorrow",
+        () => addWord() && !addWord().disabled,
+        "the new goal unlocks word creation",
       );
       document.body.dataset.testResult = "passed";
       return;
