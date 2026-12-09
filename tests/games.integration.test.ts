@@ -17,6 +17,7 @@ import {
   getDateStart,
 } from "../src/features/home/domain/home-date";
 import { createPrismaWordsRepository } from "../src/features/words/infrastructure/prisma-words-repository";
+import { wordResponseSchema } from "../src/features/words/application/words-api.schema";
 
 function answersFor(level: number, wrong = 0) {
   return getLevelWords(findGame("body")!, level)!.map((word, i) => ({
@@ -48,7 +49,17 @@ test(
       const migrations = (await readdir("prisma/migrations"))
         .filter((name) => /^\d+_/.test(name))
         .sort();
+      const legacyId = randomUUID();
       for (const name of migrations) {
+        // A correct answer saved before game words joined the word list.
+        if (name === "20261209100000_game_words")
+          await sql.query(
+            `INSERT INTO "User" ("id", "name", "email", "updatedAt") VALUES ($1, 'Legacy player', $1 || '@example.com', now());
+             INSERT INTO "GameWordHit" ("id", "userId", "gameId", "wordId") VALUES ('cmlegacyhit0000000000000', $1, 'body', 'hand')`.replace(
+              /\$1/g,
+              `'${legacyId}'`,
+            ),
+          );
         const migration = await readFile(
           `prisma/migrations/${name}/migration.sql`,
           "utf8",
@@ -58,6 +69,16 @@ test(
         );
       }
       globals.prisma = prisma;
+      // The backfilled word must be readable by the words API.
+      const [legacyWord] =
+        await createPrismaWordsRepository(legacyId).findRecent(5);
+      assert.equal(legacyWord?.word, "hand");
+      assert.ok(
+        wordResponseSchema.safeParse({
+          ...legacyWord,
+          createdAt: legacyWord?.createdAt.toISOString(),
+        }).success,
+      );
       const userId = randomUUID();
       await prisma.user.create({
         data: {
@@ -175,8 +196,11 @@ test(
       assert.equal(await words.getCount(), 9);
 
       await prisma.user.delete({ where: { id: userId } });
-      assert.equal(await prisma.gameLevelProgress.count(), 0);
-      assert.equal(await prisma.gameWordHit.count(), 0);
+      assert.equal(
+        await prisma.gameLevelProgress.count({ where: { userId } }),
+        0,
+      );
+      assert.equal(await prisma.gameWordHit.count({ where: { userId } }), 0);
     } finally {
       globals.prisma = previous;
       await prisma.$disconnect();
