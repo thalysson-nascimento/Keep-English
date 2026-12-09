@@ -201,23 +201,29 @@
   background: var(--bg);
 }
 
-.footer[data-state="right"] {
-  border-top-color: transparent;
-  background: #d7ffb8;
-  color: #2b7a00;
-}
-
-.footer[data-state="wrong"] {
-  border-top-color: transparent;
-  background: #ffdfe0;
-  color: #c81e1e;
-}
-
+/* Same top banner as the vocabulary test. */
 .feedback {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  right: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  animation: slideUp 0.25s ease;
+  align-items: center;
+  gap: 2px;
+  padding: calc(18px + env(safe-area-inset-top)) 20px 16px;
+  color: #fff;
+  text-align: center;
+  animation: slideDown 0.3s ease;
+}
+
+.feedback[data-state="right"] {
+  background: var(--green);
+}
+
+.feedback[data-state="wrong"] {
+  background: #ff4b4b;
 }
 
 .feedback strong {
@@ -370,13 +376,11 @@
   }
 }
 
-@keyframes slideUp {
+@keyframes slideDown {
   from {
-    opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(-120%);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }

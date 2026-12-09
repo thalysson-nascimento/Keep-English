@@ -6,8 +6,10 @@ import type {
   GameLevelResult,
   GamesStatus,
 } from "../application/games-api.schema";
+import { normalizeWord } from "@/features/words/application/words-service";
 import { findGame, games } from "../domain/game-catalog";
 import {
+  fillSentence,
   getGameReward,
   isLevelUnlocked,
   levelSizes,
@@ -58,7 +60,7 @@ export async function submitGameLevel(
 ): Promise<GameLevelResult> {
   const game = findGame(gameId);
   const result = game && scoreLevel(game, level, answers);
-  if (!result) return { status: "invalid" };
+  if (!game || !result) return { status: "invalid" };
   const { score, total, correctIds } = result;
   const stars = getTestStars(score, total);
 
@@ -111,6 +113,21 @@ export async function submitGameLevel(
       }
       await transaction.gameWordHit.createMany({
         data: correctIds.map((wordId) => ({ userId, gameId, wordId })),
+        skipDuplicates: true,
+      });
+      // Learned words join the word list; words saved by hand stay untouched.
+      await transaction.word.createMany({
+        data: game.words
+          .filter((word) => correctIds.includes(word.id))
+          .map((word) => ({
+            userId,
+            word: word.en,
+            wordKey: normalizeWord(word.en),
+            translation: word.pt,
+            translationKey: normalizeWord(word.pt),
+            example: fillSentence(word),
+            source: "game",
+          })),
         skipDuplicates: true,
       });
 

@@ -12,6 +12,11 @@ import {
   submitGameLevel,
 } from "../src/features/games/infrastructure/prisma-games-repository";
 import { createPrismaProgressRepository } from "../src/features/gamification/infrastructure/prisma-progress-repository";
+import {
+  getDateKey,
+  getDateStart,
+} from "../src/features/home/domain/home-date";
+import { createPrismaWordsRepository } from "../src/features/words/infrastructure/prisma-words-repository";
 
 function answersFor(level: number, wrong = 0) {
   return getLevelWords(findGame("body")!, level)!.map((word, i) => ({
@@ -62,6 +67,17 @@ test(
         },
       });
       const progress = createPrismaProgressRepository(userId);
+      const words = createPrismaWordsRepository(userId);
+      // A word the user already saved by hand is kept as it is.
+      await prisma.word.create({
+        data: {
+          userId,
+          word: "hand",
+          wordKey: "hand",
+          translation: "mão (minha)",
+          translationKey: "mao (minha)",
+        },
+      });
 
       assert.deepEqual(
         await submitGameLevel(userId, "body", 2, answersFor(2)),
@@ -112,6 +128,26 @@ test(
       const status = await getGamesStatus(userId);
       const body = status.games.find((game) => game.id === "body")!;
       assert.equal(status.correctWords, 6);
+      // Correct game words join the word list but not the daily counts.
+      assert.equal(await words.getCount(), 6);
+      assert.equal(
+        await words.countCreatedSince(getDateStart(getDateKey(new Date()))),
+        1,
+      );
+      const face = await prisma.word.findFirst({
+        where: { userId, wordKey: "face" },
+        select: { translation: true, example: true, source: true },
+      });
+      assert.deepEqual(face, {
+        translation: "rosto",
+        example: "Wash your face every morning.",
+        source: "game",
+      });
+      assert.equal(
+        (await prisma.word.findFirst({ where: { userId, wordKey: "hand" } }))
+          ?.translation,
+        "mão (minha)",
+      );
       assert.equal(body.correctWords, 6);
       assert.deepEqual(
         body.levels.map((level) => [
@@ -136,6 +172,7 @@ test(
       ]);
       assert.equal((await progress.getTotals()).xp, 24 + 9 * 4);
       assert.equal((await getGamesStatus(userId)).correctWords, 9);
+      assert.equal(await words.getCount(), 9);
 
       await prisma.user.delete({ where: { id: userId } });
       assert.equal(await prisma.gameLevelProgress.count(), 0);

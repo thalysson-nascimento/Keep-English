@@ -12,6 +12,12 @@ export function getLevelWords(game: Game, level: number): GameWord[] | null {
   return Number.isInteger(level) && size ? game.words.slice(0, size) : null;
 }
 
+// The sentence with the word in place, used as the saved word's example.
+export function fillSentence(word: GameWord): string {
+  const sentence = word.sentence.replace("___", word.en);
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+}
+
 export function normalizeAnswer(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }

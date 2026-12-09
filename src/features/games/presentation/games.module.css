@@ -155,67 +155,271 @@
 }
 
 .levelsHero {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 8px;
+  gap: 16px;
+  overflow: hidden;
+  padding: 18px;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 85% 15%, rgb(255 255 255 / 22%), transparent 40%),
+    linear-gradient(150deg, #a855f7, #6d28d9 60%, #4c1d95);
+  box-shadow: 0 6px 0 var(--purple-deep-shadow);
+  color: #fff;
 }
 
-.levelsHero img {
+.heroArt {
   flex-shrink: 0;
   border-radius: 50%;
-  box-shadow: 0 0 0 4px #ddd6fe;
+  box-shadow:
+    0 0 0 5px rgb(255 255 255 / 35%),
+    0 8px 18px rgb(46 16 101 / 35%);
+  animation: float 3.4s ease-in-out infinite;
+}
+
+.heroArt img {
+  display: block;
+  border-radius: 50%;
+}
+
+.heroText {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.heroText h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.heroText p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.heroText p span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 18%);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.heroText p svg {
+  color: #fcd34d;
+  fill: currentColor;
+}
+
+.heroBar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 22%);
+}
+
+.heroBar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fde047, #f59e0b);
+  transition: width 0.6s ease;
+}
+
+.trail {
+  position: relative;
+  margin-top: 22px;
+}
+
+.trailLine {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.trailLine path {
+  fill: none;
+  stroke: var(--line);
+  stroke-dasharray: 2 12;
+  stroke-linecap: round;
+  stroke-width: 9;
+}
+
+.trailLine path[data-done] {
+  stroke: #c4b5fd;
+  stroke-dasharray: none;
 }
 
 .path {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  margin: 12px 0 0;
+  position: relative;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Two columns: the node sits at 25% or 75%, matching the trail SVG. */
 .pathItem {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  transform: translateX(-28%);
+  display: grid;
+  height: 150px;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
 }
 
-.pathItem[data-side="1"] {
-  transform: translateX(28%);
+.nodeSlot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding-top: 20px;
+}
+
+.pathItem[data-side="1"] .nodeSlot {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.levelCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-self: start;
+  gap: 2px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--line);
+}
+
+.pathItem[data-side="1"] .levelCard {
+  grid-column: 1;
+  grid-row: 1;
+  align-items: flex-end;
+  justify-self: end;
+}
+
+.levelCard strong {
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.levelCard small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.levelWords {
+  display: flex;
+  margin-top: 4px;
+}
+
+.levelWords img {
+  margin-right: -8px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+}
+
+.pathItem[data-state="locked"] .levelCard {
+  opacity: 0.6;
+}
+
+.pathItem[data-state="locked"] .levelWords img {
+  filter: grayscale(1);
 }
 
 .node {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 78px;
-  height: 78px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #c084fc, #7c3aed 70%);
   box-shadow:
-    0 7px 0 var(--purple-deep-shadow),
-    0 0 0 6px #ede9fe;
+    inset 0 -6px 0 rgb(0 0 0 / 14%),
+    0 7px 0 var(--purple-deep-shadow);
   color: #fff;
   font-size: 30px;
   font-weight: 900;
   text-decoration: none;
-  animation: pulse 2.2s ease-in-out infinite;
+  transition: transform 0.15s;
 }
 
-.lockedNode {
+.node:active {
+  transform: translateY(4px);
+}
+
+.node[data-current] {
+  animation: pulse 2.2s ease-in-out infinite;
+  box-shadow:
+    inset 0 -6px 0 rgb(0 0 0 / 14%),
+    0 7px 0 var(--purple-deep-shadow),
+    0 0 0 8px rgb(168 85 247 / 25%);
+}
+
+.pathItem[data-state="done"] .node {
+  background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 70%);
+  box-shadow:
+    inset 0 -6px 0 rgb(0 0 0 / 12%),
+    0 7px 0 #b45309;
+}
+
+.pathItem[data-state="done"] .node svg {
+  fill: #fff;
+}
+
+.pathItem[data-state="locked"] .node {
   background: var(--track);
-  box-shadow: 0 7px 0 rgb(0 0 0 / 18%);
+  box-shadow:
+    inset 0 -6px 0 rgb(0 0 0 / 8%),
+    0 7px 0 rgb(0 0 0 / 18%);
   color: var(--muted);
-  animation: none;
+}
+
+.startBubble {
+  position: absolute;
+  z-index: 1;
+  top: -14px;
+  padding: 5px 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: #7c3aed;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  animation: bob 1.6s ease-in-out infinite;
+}
+
+.startBubble::after {
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--line);
+  border-bottom: 2px solid var(--line);
+  background: var(--surface);
+  content: "";
+  transform: translateX(-50%) rotate(45deg);
 }
 
 .nodeStars {
   display: flex;
   gap: 2px;
-  margin-top: 8px;
+  margin-top: 12px;
   color: var(--line);
 }
 
@@ -227,10 +431,34 @@
   color: #f59e0b;
 }
 
-.nodeLabel {
+.trophy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 8px auto 0;
+  max-width: 260px;
   color: var(--muted);
   font-size: 13px;
   font-weight: 800;
+  text-align: center;
+}
+
+.trophy svg {
+  box-sizing: content-box;
+  padding: 16px;
+  border-radius: 50%;
+  background: var(--track);
+}
+
+.trophy[data-won] {
+  color: #b45309;
+}
+
+.trophy[data-won] svg {
+  background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 70%);
+  color: #fff;
+  box-shadow: 0 6px 0 #b45309;
 }
 
 @keyframes pulse {
@@ -239,12 +467,34 @@
     transform: scale(1);
   }
   50% {
-    transform: scale(1.05);
+    transform: scale(1.06);
+  }
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(3deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .node {
+  .node,
+  .heroArt,
+  .startBubble {
     animation: none;
   }
 }

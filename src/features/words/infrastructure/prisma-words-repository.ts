@@ -43,7 +43,7 @@ export function createPrismaWordsRepository(
   return {
     countCreatedSince(date: Date): Promise<number> {
       return prisma.word.count({
-        where: { userId, createdAt: { gte: date } },
+        where: { userId, source: null, createdAt: { gte: date } },
       });
     },
 
@@ -114,7 +114,7 @@ export function createPrismaWordsRepository(
 
     async findCreatedSince(date: Date, until?: Date): Promise<Date[]> {
       const records = await prisma.word.findMany({
-        where: { userId, createdAt: { gte: date, lt: until } },
+        where: { userId, source: null, createdAt: { gte: date, lt: until } },
         select: { createdAt: true },
       });
 
@@ -133,7 +133,7 @@ export function createPrismaWordsRepository(
 
     async findAllCreatedAt(): Promise<Date[]> {
       const records = await prisma.word.findMany({
-        where: { userId },
+        where: { userId, source: null },
         select: { createdAt: true },
       });
 

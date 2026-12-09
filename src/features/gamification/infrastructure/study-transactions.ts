@@ -18,7 +18,7 @@ export function countWordsOnDay(
   dateKey: string,
 ) {
   return transaction.word.count({
-    where: { userId, createdAt: { gte: getDateStart(dateKey) } },
+    where: { userId, source: null, createdAt: { gte: getDateStart(dateKey) } },
   });
 }
 

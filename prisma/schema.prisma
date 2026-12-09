@@ -84,6 +84,8 @@ model Word {
   example        String?
   wordKey        String
   translationKey String
+  // Null for words the user saved; "game" for words learned in the games.
+  source         String?
   createdAt      DateTime @default(now())
   userId         String?
   user           User?    @relation(fields: [userId], references: [id], onDelete: Cascade)

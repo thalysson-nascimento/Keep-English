@@ -12,6 +12,6 @@ O nível seguinte só abre com 3 estrelas (todas as respostas certas) no anterio
 
 O XP por nível é `questões × [0, 2, 3, 4][estrelas]`. Só a melhoria da melhor classificação paga a diferença, uma única vez, em um lançamento `GAME_LEVEL` de `StudyReward` com as estrelas novas. Jogar de novo sem superar o recorde não concede XP.
 
-Cada palavra respondida corretamente pela primeira vez entra em `GameWordHit` e conta em **palavras acertadas**, na tela de jogos. Ela não entra na lista de palavras salvas nem na meta diária.
+Cada palavra respondida corretamente pela primeira vez entra em `GameWordHit`, conta em **palavras acertadas** e é adicionada à lista de palavras do usuário com a tradução e a frase do jogo (`Word.source = "game"`). Uma palavra que o usuário já tinha salvo fica como está. Palavras vindas dos jogos somam no total e caem nas provas, mas não contam para a meta diária nem para a atividade por dia.
 
 O servidor recalcula a pontuação a partir das respostas, exige exatamente uma resposta por palavra do nível e verifica a liberação dentro de uma transação com o bloqueio de estudo da conta.

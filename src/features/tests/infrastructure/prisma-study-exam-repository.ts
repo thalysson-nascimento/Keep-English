@@ -230,7 +230,11 @@ export function createPrismaStudyExamRepository(
             select: { goal: true },
           });
           const todayWords = await transaction.word.count({
-            where: { userId, createdAt: { gte: getDateStart(today) } },
+            where: {
+              userId,
+              source: null,
+              createdAt: { gte: getDateStart(today) },
+            },
           });
           if (!completion || todayWords < completion.goal)
             return { status: "goal" };

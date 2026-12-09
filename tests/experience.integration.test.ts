@@ -127,12 +127,14 @@ test(
           "utf8",
         ),
       );
-      await sql.query(
-        await readFile(
-          "prisma/migrations/20261206000000_referrals/migration.sql",
-          "utf8",
-        ),
-      );
+      for (const name of [
+        "20261206000000_referrals",
+        "20261209000000_games",
+        "20261209100000_game_words",
+      ])
+        await sql.query(
+          await readFile(`prisma/migrations/${name}/migration.sql`, "utf8"),
+        );
       assert.deepEqual(
         (
           await prisma.studyTestSession.findUniqueOrThrow({

@@ -218,6 +218,27 @@ export function GamePlay({ gameId, level }: { gameId: string; level: number }) {
 
   return (
     <form className={styles.shell} onSubmit={check}>
+      {feedback !== null && (
+        <div
+          aria-live={feedback ? "polite" : "assertive"}
+          className={styles.feedback}
+          data-state={feedback ? "right" : "wrong"}
+          role={feedback ? "status" : "alert"}
+        >
+          {feedback ? (
+            <strong>
+              <Check aria-hidden="true" size={22} /> {t("games.correct")}
+            </strong>
+          ) : (
+            <>
+              <strong>{t("games.wrong")}</strong>
+              <span>
+                {question.word.en} · {question.word.pt}
+              </span>
+            </>
+          )}
+        </div>
+      )}
       <header className={styles.top}>
         <Link
           aria-label={t("games.close")}
@@ -327,22 +348,6 @@ export function GamePlay({ gameId, level }: { gameId: string; level: number }) {
           feedback === null ? undefined : feedback ? "right" : "wrong"
         }
       >
-        {feedback !== null && (
-          <div aria-live="assertive" className={styles.feedback}>
-            {feedback ? (
-              <strong>
-                <Check aria-hidden="true" size={22} /> {t("games.correct")}
-              </strong>
-            ) : (
-              <>
-                <strong>{t("games.wrong")}</strong>
-                <span>
-                  {question.word.en} · {question.word.pt}
-                </span>
-              </>
-            )}
-          </div>
-        )}
         {phase === "error" && (
           <p className={styles.saveError} role="alert">
             {t("games.saveFailed")}

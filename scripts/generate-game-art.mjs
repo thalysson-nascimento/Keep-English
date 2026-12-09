@@ -17,7 +17,18 @@ const l = (d, width = 3, color = ink) =>
 const dot = (cx, cy, rad, fill = ink) =>
   `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="${fill}" stroke="none"/>`;
 const eyes = (y, gap = 9, x = 60, rad = 3) =>
-  dot(x - gap, y, rad) + dot(x + gap, y, rad);
+  dot(x - gap, y, rad) +
+  dot(x + gap, y, rad) +
+  dot(x - gap - rad * 0.35, y - rad * 0.35, rad * 0.35, "#fff") +
+  dot(x + gap - rad * 0.35, y - rad * 0.35, rad * 0.35, "#fff");
+// Cute cartoon face for fruits: shiny eyes, blush and a small smile.
+const kawaii = (x, y, size = 1) =>
+  `<g transform="translate(${x} ${y}) scale(${size})">` +
+  eyes(0, 8, 0, 3.2) +
+  dot(-14, 7, 4, "#fb7185") +
+  dot(14, 7, 4, "#fb7185") +
+  l("M-4 5 Q0 9 4 5", 2.5) +
+  "</g>";
 const smile = (y, w = 8, x = 60) =>
   l(`M${x - w} ${y} Q${x} ${y + 6} ${x + w} ${y}`);
 const glow = (cx, cy, rad) =>
@@ -971,14 +982,45 @@ const art = {
   },
 };
 
+const fruitFaces = {
+  apple: [60, 70, 1],
+  orange: [60, 68, 1],
+  lemon: [60, 62, 1],
+  pear: [60, 82, 0.9],
+  mango: [58, 68, 1],
+  peach: [66, 72, 0.9],
+  plum: [56, 70, 1],
+  fig: [60, 82, 0.9],
+  strawberry: [60, 64, 0.9],
+  blueberry: [60, 48, 0.7],
+  avocado: [60, 50, 0.7],
+  grape: [60, 54, 0.6],
+  banana: [66, 80, 0.6],
+};
+for (const [wordId, [x, y, size]] of Object.entries(fruitFaces))
+  art.fruits[wordId] += kawaii(x, y, size);
+
+const sparkle = (x, y, r) =>
+  `<path d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r}Z" fill="#c4b5fd"/>`;
+const frame = (
+  inner,
+) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="256" height="256">
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e2d8ff"/></radialGradient>
+<filter id="lift" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3.5" stdDeviation="0" flood-color="${ink}" flood-opacity="0.16"/></filter>
+</defs>
+<circle cx="60" cy="60" r="58" fill="url(#bg)"/>
+<circle cx="60" cy="60" r="53" fill="none" stroke="#fff" stroke-width="2" opacity="0.8"/>
+${sparkle(22, 26, 5)}${sparkle(98, 92, 4)}${sparkle(100, 30, 3)}
+<ellipse cx="60" cy="101" rx="30" ry="4.5" fill="${ink}" opacity="0.1"/>
+<g transform="translate(60 57) scale(0.76) translate(-60 -60)" filter="url(#lift)">
+<g stroke="${ink}" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">${inner}</g></g></svg>`;
+
 for (const [gameId, items] of Object.entries(art)) {
   await mkdir(`public/games/${gameId}`, { recursive: true });
   for (const [wordId, inner] of Object.entries(items)) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240">
-<circle cx="60" cy="60" r="58" fill="#ede9fe"/>
-<g stroke="${ink}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${inner}</g></svg>`;
-    await sharp(Buffer.from(svg))
-      .webp({ quality: 82 })
+    await sharp(Buffer.from(frame(inner)))
+      .webp({ quality: 84 })
       .toFile(`public/games/${gameId}/${wordId}.webp`);
   }
 }
