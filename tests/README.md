@@ -106,3 +106,25 @@ node tests/preview-referral.mjs
 ```
 
 O teste de integração usa um schema PostgreSQL temporário e aplica todas as migrações. Ele cobre link de 7 dias, convite inválido, vencido ou do próprio usuário, cadastro por email com o cookie `keep_referral`, conversão só na primeira meta diária, acúmulo de 7 dias por amigo (inclusive conversões simultâneas), Premium nas permissões, API com sessão e origem e Premium preservado quando o amigo apaga a conta. A prévia (`?state=new|pending|premium`) mostra o banner e o card reais com a API simulada.
+
+## Jogos de vocabulário
+
+Regras, catálogo, desenhos e montagem das rodadas:
+
+```text
+node --import tsx --test tests/games.test.ts
+```
+
+Progresso, liberação de níveis, XP sem repetição e palavras acertadas, num schema isolado:
+
+```text
+node --import ./scripts/with-project-variables.mjs --import ./tests/server-only-hook.mjs --import tsx --test tests/games.integration.test.ts
+```
+
+Prévia das telas reais com API simulada (`?view=home|hub|levels|play&level=1`):
+
+```text
+node --import tsx tests/preview-games.mjs
+```
+
+Os desenhos ficam em `scripts/generate-game-art.mjs`; depois de alterá-los, gere os WebP com `node scripts/generate-game-art.mjs`.

@@ -1,6 +1,7 @@
 "use client";
 
 import { ReferralBanner } from "@/features/referral/presentation/referral-banner";
+import { GamesHomeCard } from "@/features/games/presentation/games-home-card";
 import {
   ApiRequestError,
   notifyAccountDataChanged,
@@ -544,6 +545,8 @@ function HomeDashboard({
           })}
         </div>
       </section>
+
+      <GamesHomeCard />
 
       <section
         aria-labelledby="words-title"

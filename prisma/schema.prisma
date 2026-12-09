@@ -29,6 +29,8 @@ model User {
   referralLinks        ReferralLink[]
   referralsMade        Referral[]            @relation("ReferralReferrer")
   referredBy           Referral?             @relation("ReferralReferred")
+  gameLevels           GameLevelProgress[]
+  gameWordHits         GameWordHit[]
 }
 
 model Session {
@@ -243,4 +245,31 @@ model Referral {
   premiumEndsAt   DateTime?
 
   @@index([referrerId, premiumEndsAt])
+}
+
+model GameLevelProgress {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameId    String
+  level     Int
+  bestStars Int
+  bestScore Int
+  total     Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, gameId, level])
+}
+
+// One row per game word the user has answered correctly at least once.
+model GameWordHit {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameId    String
+  wordId    String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, gameId, wordId])
 }

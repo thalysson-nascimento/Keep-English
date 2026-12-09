@@ -1,0 +1,150 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { readdir, readFile } from "node:fs/promises";
+import test from "node:test";
+import pg from "pg";
+import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { findGame } from "../src/features/games/domain/game-catalog";
+import { getLevelWords } from "../src/features/games/domain/game-rules";
+import {
+  getGamesStatus,
+  submitGameLevel,
+} from "../src/features/games/infrastructure/prisma-games-repository";
+import { createPrismaProgressRepository } from "../src/features/gamification/infrastructure/prisma-progress-repository";
+
+function answersFor(level: number, wrong = 0) {
+  return getLevelWords(findGame("body")!, level)!.map((word, i) => ({
+    wordId: word.id,
+    answer: i < wrong ? "nope" : word.en,
+  }));
+}
+
+test(
+  "game levels score, unlock, reward once and count correct words",
+  { timeout: 300000 },
+  async () => {
+    const connectionString =
+      process.env.DATABASE_URL ?? process.env.DATABASE_URL_POOLED;
+    assert.ok(connectionString);
+    const schema = `keep_english_games_${randomUUID().replaceAll("-", "")}`;
+    const sql = new pg.Client({ connectionString });
+    const prisma = new PrismaClient({
+      adapter: new PrismaPg({ connectionString, max: 4 }, { schema }),
+    });
+    const globals = globalThis as typeof globalThis & { prisma?: PrismaClient };
+    const previous = globals.prisma;
+    let schemaCreated = false;
+    try {
+      await sql.connect();
+      await sql.query(`CREATE SCHEMA "${schema}"`);
+      schemaCreated = true;
+      await sql.query(`SET search_path TO "${schema}"`);
+      const migrations = (await readdir("prisma/migrations"))
+        .filter((name) => /^\d+_/.test(name))
+        .sort();
+      for (const name of migrations) {
+        const migration = await readFile(
+          `prisma/migrations/${name}/migration.sql`,
+          "utf8",
+        );
+        await sql.query(
+          migration.replace('CREATE SCHEMA IF NOT EXISTS "public";', ""),
+        );
+      }
+      globals.prisma = prisma;
+      const userId = randomUUID();
+      await prisma.user.create({
+        data: {
+          id: userId,
+          name: "Isolated game fixture",
+          email: `${userId}@example.com`,
+        },
+      });
+      const progress = createPrismaProgressRepository(userId);
+
+      assert.deepEqual(
+        await submitGameLevel(userId, "body", 2, answersFor(2)),
+        {
+          status: "locked",
+        },
+      );
+      assert.deepEqual(
+        await submitGameLevel(userId, "nope", 1, answersFor(1)),
+        {
+          status: "invalid",
+        },
+      );
+      assert.deepEqual(
+        await submitGameLevel(userId, "body", 1, answersFor(1).slice(1)),
+        { status: "invalid" },
+      );
+
+      // 5/6 = 83%: one star, 12 XP, level 2 stays locked.
+      const partial = await submitGameLevel(
+        userId,
+        "body",
+        1,
+        answersFor(1, 1),
+      );
+      assert.deepEqual(partial, {
+        status: "ok",
+        score: 5,
+        total: 6,
+        stars: 1,
+        bestStars: 1,
+        earnedXp: 12,
+        earnedStars: 1,
+        nextUnlocked: false,
+      });
+      const perfect = await submitGameLevel(userId, "body", 1, answersFor(1));
+      assert.equal(perfect.status === "ok" && perfect.earnedXp, 12);
+      assert.equal(perfect.status === "ok" && perfect.nextUnlocked, true);
+      // Replaying a perfect level pays nothing more.
+      const replay = await submitGameLevel(userId, "body", 1, answersFor(1));
+      assert.equal(replay.status === "ok" && replay.earnedXp, 0);
+      assert.deepEqual(await progress.getTotals(), {
+        xp: 24,
+        stars: 3,
+        perfectTests: 0,
+      });
+
+      const status = await getGamesStatus(userId);
+      const body = status.games.find((game) => game.id === "body")!;
+      assert.equal(status.correctWords, 6);
+      assert.equal(body.correctWords, 6);
+      assert.deepEqual(
+        body.levels.map((level) => [
+          level.level,
+          level.size,
+          level.bestStars,
+          level.unlocked,
+        ]),
+        [
+          [1, 6, 3, true],
+          [2, 9, 0, true],
+          [3, 12, 0, false],
+          [4, 16, 0, false],
+          [5, 20, 0, false],
+        ],
+      );
+
+      // Parallel submissions of the same improvement reward once.
+      await Promise.all([
+        submitGameLevel(userId, "body", 2, answersFor(2)),
+        submitGameLevel(userId, "body", 2, answersFor(2)),
+      ]);
+      assert.equal((await progress.getTotals()).xp, 24 + 9 * 4);
+      assert.equal((await getGamesStatus(userId)).correctWords, 9);
+
+      await prisma.user.delete({ where: { id: userId } });
+      assert.equal(await prisma.gameLevelProgress.count(), 0);
+      assert.equal(await prisma.gameWordHit.count(), 0);
+    } finally {
+      globals.prisma = previous;
+      await prisma.$disconnect();
+      if (schemaCreated) await sql.query(`DROP SCHEMA "${schema}" CASCADE`);
+      await sql.end();
+    }
+  },
+);
