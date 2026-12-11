@@ -22,16 +22,21 @@ export async function getTestAccessData(
   unlimitedTests = false,
 ): Promise<TestAccessData> {
   const todayKey = getDateKey(now);
-  const [words, todayWords, latestGoalCompletion, lastTestAt, premiumGoal] =
+  const [words, todayWords, latestGoalCompletion, lastTestAt, todayGoal] =
     await Promise.all([
       wordsRepository.findAll(),
       wordsRepository.countCreatedSince(getDateStart(todayKey)),
       goalsRepository.findLatestCompletion(todayKey),
       testsRepository.findLatestCompletion(),
-      unlimitedTests
-        ? goalsRepository.findToday(todayKey)
-        : Promise.resolve(null),
+      goalsRepository.findToday(todayKey),
     ]);
+  // Only the first goal of the day is recorded, so a raised goal counts once reached.
+  const reachedGoal =
+    todayGoal && todayWords >= todayGoal.goal ? todayGoal.goal : null;
+  const completedGoal =
+    latestGoalCompletion || reachedGoal
+      ? Math.max(latestGoalCompletion?.goal ?? 0, reachedGoal ?? 0)
+      : null;
 
   return {
     unlimitedTests,
@@ -44,9 +49,7 @@ export async function getTestAccessData(
       word,
       translation,
     })),
-    goal: unlimitedTests
-      ? (premiumGoal?.goal ?? null)
-      : (latestGoalCompletion?.goal ?? null),
+    goal: unlimitedTests ? (todayGoal?.goal ?? null) : completedGoal,
     todayWords,
     lastTestAt: lastTestAt?.getTime() ?? null,
     now: now.getTime(),

@@ -28,13 +28,21 @@ export async function rewardDailyGoal(
   dateKey: string,
   goal: number,
 ) {
-  const existing = await transaction.dailyGoalCompletion.findFirst({
+  const completions = await transaction.dailyGoalCompletion.findMany({
     where: { userId, dateKey },
-    select: { id: true },
+    select: { goal: true },
   });
-  if (existing) return;
+  if (completions.some((completion) => completion.goal === goal)) return;
   const count = await countWordsOnDay(transaction, userId, dateKey);
   if (count < goal) return;
+  // A raised goal is recorded too (it sizes the test), but only the first one pays XP.
+  if (completions.length) {
+    await transaction.dailyGoalCompletion.create({
+      data: { userId, dateKey, goal, xp: 0 },
+      select: { id: true },
+    });
+    return;
+  }
   const xp = getDailyGoalReward(goal);
   const completion = await transaction.dailyGoalCompletion.create({
     data: { userId, dateKey, goal, xp },
