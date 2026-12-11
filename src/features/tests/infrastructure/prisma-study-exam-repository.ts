@@ -137,15 +137,17 @@ export function createPrismaStudyExamRepository(
             : undefined;
         const reuseId = retryExamId ?? recentExamId;
         const previousIds = await findPreviousQuestionIds(transaction, userId);
+        const goal = data.goal ?? 5;
         let exam = reuseId
           ? await transaction.studyExam.findFirst({
               where: { id: reuseId, userId },
             })
           : null;
         if (reuseId && !exam) return null;
+        // A goal completed after this exam was made sets a new word count.
+        if (exam && exam.goal !== goal) exam = null;
         if (!exam) {
-          const cycleKey = `${dateKey}:${access.latest?.id ?? "initial"}`;
-          const goal = data.goal ?? 5;
+          const cycleKey = `${dateKey}:${access.latest?.id ?? "initial"}:${goal}`;
           const questions = createVocabularyQuestions(
             data.words,
             getVocabularyTestQuestionCount(

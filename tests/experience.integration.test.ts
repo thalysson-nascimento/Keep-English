@@ -675,6 +675,54 @@ test(
         (await getHomeActivityData(words, "2026-02", now)).activeDays,
         [],
       );
+      // An exam opened for goal 3 must not cap the test once goal 5 is done.
+      const raiser = randomUUID();
+      await prisma.user.create({
+        data: { id: raiser, name: "Raiser", email: `${raiser}@example.com` },
+      });
+      await prisma.word.createMany({
+        data: Array.from({ length: 6 }, (_, index) => ({
+          userId: raiser,
+          word: `raise${index}`,
+          wordKey: `raise${index}`,
+          translation: `subir${index}`,
+          translationKey: `subir${index}`,
+          createdAt: old,
+        })),
+      });
+      const raiserNow = new Date(`${today}T12:00:00Z`);
+      const openRaiserExam = async () =>
+        createPrismaStudyExamRepository(raiser).open(
+          await getTestAccessData(
+            createPrismaWordsRepository(raiser),
+            createPrismaDailyGoalsRepository(raiser),
+            createPrismaTestsRepository(raiser),
+            raiserNow,
+          ),
+        );
+      await prisma.dailyGoalCompletion.create({
+        data: {
+          userId: raiser,
+          dateKey: today,
+          goal: 3,
+          xp: 15,
+          completedAt: new Date(raiserNow.getTime() - 2000),
+        },
+      });
+      assert.equal((await openRaiserExam())?.questions.length, 3);
+      await prisma.dailyGoalCompletion.create({
+        data: {
+          userId: raiser,
+          dateKey: today,
+          goal: 5,
+          xp: 25,
+          completedAt: new Date(raiserNow.getTime() - 1000),
+        },
+      });
+      const raisedExam = await openRaiserExam();
+      assert.equal(raisedExam?.goal, 5);
+      assert.equal(raisedExam?.questions.length, 5);
+      await prisma.user.delete({ where: { id: raiser } });
       await prisma.user.delete({ where: { id: owner } });
       assert.equal(
         await prisma.studyReward.count({ where: { userId: owner } }),
