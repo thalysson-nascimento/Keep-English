@@ -58,7 +58,7 @@ const script = result.outputFiles.find((file) => file.path.endsWith(".js"));
 const css = result.outputFiles.find((file) => file.path.endsWith(".css"));
 
 const levels = (stars) =>
-  [6, 9, 12, 16, 20].map((size, index) => ({
+  [6, 6, 6, 6, 6].map((size, index) => ({
     level: index + 1,
     size,
     bestStars: stars[index] ?? 0,

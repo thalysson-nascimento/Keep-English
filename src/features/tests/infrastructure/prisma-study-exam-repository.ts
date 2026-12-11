@@ -96,6 +96,22 @@ function completionResult(
   };
 }
 
+// Word ids of the user's latest test, so the next draw can skip them.
+async function findPreviousQuestionIds(
+  transaction: Prisma.TransactionClient,
+  userId: string,
+): Promise<string[]> {
+  const previous = await transaction.studyTestSession.findFirst({
+    where: { exam: { userId } },
+    orderBy: { createdAt: "desc" },
+    select: { questions: true, exam: { select: { questions: true } } },
+  });
+  const parsed = questionsSchema.safeParse(
+    previous?.questions ?? previous?.exam.questions,
+  );
+  return parsed.success ? parsed.data.map((question) => question.id) : [];
+}
+
 export function createPrismaStudyExamRepository(
   userId: string,
 ): StudyExamRepository {
@@ -120,6 +136,7 @@ export function createPrismaStudyExamRepository(
             ? access.latest.examId
             : undefined;
         const reuseId = retryExamId ?? recentExamId;
+        const previousIds = await findPreviousQuestionIds(transaction, userId);
         let exam = reuseId
           ? await transaction.studyExam.findFirst({
               where: { id: reuseId, userId },
@@ -136,6 +153,7 @@ export function createPrismaStudyExamRepository(
               data.words.length,
               data.unlimitedTests,
             ),
+            previousIds,
           );
           if (!questions.length) return null;
           exam = await transaction.studyExam.upsert({
@@ -175,6 +193,7 @@ export function createPrismaStudyExamRepository(
                   data.words.length,
                   data.unlimitedTests,
                 ),
+                previousIds,
               );
         if (!questions.length) return null;
         const session = await transaction.studyTestSession.create({

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useI18n } from "@/shared/i18n/locale-provider";
 import type { GamesStatus } from "../application/games-api.schema";
 import { findGame, type Game } from "../domain/game-catalog";
-import { levelSizes } from "../domain/game-rules";
+import { getLevelWords, levelSizes } from "../domain/game-rules";
 import { getGameTitleKey, getWordImage } from "./game-text";
 import { useGamesStatus } from "./use-games-status";
 import styles from "./games.module.css";
@@ -49,21 +49,22 @@ function StarRow({ earned }: { earned: number }) {
   );
 }
 
-// Thumbnails of the first words a level adds to the game.
+// Thumbnails of the first words of a level.
 function NewWords({ game, index }: { game: Game; index: number }) {
-  const start = index ? levelSizes[index - 1] : 0;
   return (
     <span className={styles.levelWords} aria-hidden="true">
-      {game.words.slice(start, start + 3).map((word) => (
-        <Image
-          alt=""
-          height={34}
-          key={word.id}
-          src={getWordImage(game.id, word.id)}
-          unoptimized
-          width={34}
-        />
-      ))}
+      {getLevelWords(game, index + 1)
+        ?.slice(0, 3)
+        .map((word) => (
+          <Image
+            alt=""
+            height={34}
+            key={word.id}
+            src={getWordImage(game.id, word.id)}
+            unoptimized
+            width={34}
+          />
+        ))}
     </span>
   );
 }

@@ -53,8 +53,14 @@ function shuffle<T>(values: readonly T[]): T[] {
 export function createVocabularyQuestions(
   words: readonly VocabularyTestWord[],
   questionCount: number,
+  previousIds: readonly string[] = [],
 ): VocabularyQuestion[] {
-  return shuffle(words)
+  // Words the previous attempt asked go last, so a new attempt brings new words.
+  const used = new Set(previousIds);
+  return [
+    ...shuffle(words.filter((word) => !used.has(word.id))),
+    ...shuffle(words.filter((word) => used.has(word.id))),
+  ]
     .slice(0, questionCount)
     .map((word) => {
       const alternatives = [

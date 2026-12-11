@@ -1,10 +1,10 @@
 # Jogos de vocabulário
 
-A Home mostra, acima de **Últimas palavras**, um card roxo que abre `/jogos`. São seis jogos: partes do corpo, casa, frutas, aeroporto, animais e roupas. Cada um tem 20 palavras com desenho em WebP (`public/games/<jogo>/<palavra>.webp`, gerados por `scripts/generate-game-art.mjs`) e uma frase em inglês com lacuna.
+A Home mostra, acima de **Últimas palavras**, um card roxo que abre `/jogos`. São seis jogos: partes do corpo, casa, frutas, aeroporto, animais e roupas. Cada um tem 30 palavras com desenho em WebP (`public/games/<jogo>/<palavra>.webp`, gerados por `scripts/generate-game-art.mjs`) e uma frase em inglês com lacuna.
 
 ## Níveis
 
-Cada jogo tem 5 níveis, que usam as primeiras 6, 9, 12, 16 e 20 palavras. Uma rodada pergunta cada palavra do nível uma vez, em ordem embaralhada, alternando três tipos: escolher a palavra que completa a frase, escrever em inglês a partir da imagem e da tradução, e escutar o áudio e escrever. Acertos e erros tocam sons diferentes e a palavra é pronunciada em seguida.
+Cada jogo tem 5 níveis de 6 palavras. Cada nível traz 6 palavras que não aparecem em nenhum outro nível, na ordem do catálogo (nível 1: palavras 1 a 6, nível 2: 7 a 12, e assim por diante). Uma rodada pergunta cada palavra do nível uma vez, em ordem embaralhada, alternando três tipos: escolher a palavra que completa a frase, escrever em inglês a partir da imagem e da tradução, e escutar o áudio e escrever. Acertos e erros tocam sons diferentes e a palavra é pronunciada em seguida.
 
 O nível seguinte só abre com 3 estrelas (todas as respostas certas) no anterior. As estrelas seguem os limiares das provas: 70%, 85% e 100%.
 

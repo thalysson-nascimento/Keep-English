@@ -179,21 +179,21 @@ test(
         ]),
         [
           [1, 6, 3, true],
-          [2, 9, 0, true],
-          [3, 12, 0, false],
-          [4, 16, 0, false],
-          [5, 20, 0, false],
+          [2, 6, 0, true],
+          [3, 6, 0, false],
+          [4, 6, 0, false],
+          [5, 6, 0, false],
         ],
       );
 
-      // Parallel submissions of the same improvement reward once.
+      // Parallel submissions of the same improvement reward once; level 2 brings 6 new words.
       await Promise.all([
         submitGameLevel(userId, "body", 2, answersFor(2)),
         submitGameLevel(userId, "body", 2, answersFor(2)),
       ]);
-      assert.equal((await progress.getTotals()).xp, 24 + 9 * 4);
-      assert.equal((await getGamesStatus(userId)).correctWords, 9);
-      assert.equal(await words.getCount(), 9);
+      assert.equal((await progress.getTotals()).xp, 24 + 6 * 4);
+      assert.equal((await getGamesStatus(userId)).correctWords, 12);
+      assert.equal(await words.getCount(), 12);
 
       await prisma.user.delete({ where: { id: userId } });
       assert.equal(

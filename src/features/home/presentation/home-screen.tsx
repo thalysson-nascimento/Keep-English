@@ -315,12 +315,16 @@ function HomeDashboard({
     100,
     Math.round((initialData.today / progressGoal) * 100),
   );
+  // A set goal locks every option until it is done; then only bigger goals stay open.
+  const isGoalOptionDisabled = (goal: number) =>
+    isEnablingGoal ||
+    dailyGoalLocked ||
+    (dailyGoalReached && goal <= initialData.today);
   const canEnableGoal =
     selectedGoal !== null &&
-    selectedGoal !== initialData.latestCompletedGoal &&
-    (!initialData.goalActive ||
-      (selectedGoal !== initialData.pendingGoal &&
-        selectedGoal !== initialData.goal));
+    !isGoalOptionDisabled(selectedGoal) &&
+    (initialData.goalActive ||
+      selectedGoal !== initialData.latestCompletedGoal);
   const goalMessage = dailyGoalLocked
     ? t("home.goal.active", {
         goal: initialData.goal,
@@ -450,8 +454,6 @@ function HomeDashboard({
           </p>
           <div className={styles.goalOptions}>
             {goalOptions.map((goal) => {
-              const disabled = isEnablingGoal;
-
               return (
                 <button
                   aria-pressed={selectedGoal === goal}
@@ -462,7 +464,7 @@ function HomeDashboard({
                       ? styles.completedGoal
                       : ""
                   }`}
-                  disabled={disabled}
+                  disabled={isGoalOptionDisabled(goal)}
                   key={goal}
                   onClick={() => setSelectedGoal(goal)}
                   type="button"
@@ -489,7 +491,7 @@ function HomeDashboard({
               ? t("home.goal.scheduled", { goal: initialData.pendingGoal })
               : goalMessage}
           </p>
-          {initialData.goalActive && !raisesTodayGoal && (
+          {initialData.pendingGoal && (
             <p className={styles.goalMessage}>{t("home.goal.tomorrow")}</p>
           )}
         </div>

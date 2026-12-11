@@ -1,6 +1,7 @@
 import type { Game, GameWord } from "./game-catalog";
 
-export const levelSizes = [6, 9, 12, 16, 20] as const;
+// Each level brings 6 words the player has not seen in earlier levels.
+export const levelSizes = [6, 6, 6, 6, 6] as const;
 
 export interface GameAnswer {
   wordId: string;
@@ -9,7 +10,9 @@ export interface GameAnswer {
 
 export function getLevelWords(game: Game, level: number): GameWord[] | null {
   const size = levelSizes[level - 1];
-  return Number.isInteger(level) && size ? game.words.slice(0, size) : null;
+  if (!Number.isInteger(level) || !size) return null;
+  const start = levelSizes.slice(0, level - 1).reduce((sum, n) => sum + n, 0);
+  return game.words.slice(start, start + size);
 }
 
 // The sentence with the word in place, used as the saved word's example.

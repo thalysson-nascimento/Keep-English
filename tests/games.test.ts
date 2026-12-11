@@ -10,11 +10,11 @@ import {
   scoreLevel,
 } from "../src/features/games/domain/game-rules";
 
-test("six games, 20 unique words each, all with drawings and a blank", () => {
+test("six games, 30 unique words each, all with drawings and a blank", () => {
   assert.equal(games.length, 6);
   for (const game of games) {
-    assert.equal(game.words.length, 20, game.id);
-    assert.equal(new Set(game.words.map((w) => w.id)).size, 20, game.id);
+    assert.equal(game.words.length, 30, game.id);
+    assert.equal(new Set(game.words.map((w) => w.id)).size, 30, game.id);
     assert.ok(
       game.words.some((w) => w.id === game.cover),
       game.id,
@@ -29,11 +29,14 @@ test("six games, 20 unique words each, all with drawings and a blank", () => {
   }
 });
 
-test("levels grow from 6 to 20 words", () => {
+test("every level has 6 words never seen in another level", () => {
   const body = findGame("body")!;
-  assert.deepEqual(levelSizes, [6, 9, 12, 16, 20]);
-  assert.equal(getLevelWords(body, 1)?.length, 6);
-  assert.equal(getLevelWords(body, 5)?.length, 20);
+  assert.deepEqual(levelSizes, [6, 6, 6, 6, 6]);
+  const ids = levelSizes.flatMap((_, index) =>
+    getLevelWords(body, index + 1)!.map((word) => word.id),
+  );
+  assert.equal(ids.length, 30);
+  assert.equal(new Set(ids).size, 30);
   assert.equal(getLevelWords(body, 0), null);
   assert.equal(getLevelWords(body, 6), null);
 });

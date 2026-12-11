@@ -65,3 +65,27 @@ test("test question count is limited to available words and supported maximum", 
   assert.equal(getVocabularyTestQuestionCount(25, 30), 20);
   assert.equal(getVocabularyTestQuestionCount(null, 10), 0);
 });
+
+test("a new attempt draws words left out of the previous one first", () => {
+  const words = Array.from({ length: 10 }, (_, index) => ({
+    id: `word-${index}`,
+    word: `english-${index}`,
+    translation: `portugues-${index}`,
+  }));
+  const previous = ["word-0", "word-1", "word-2", "word-3", "word-4"];
+  for (let run = 0; run < 20; run++) {
+    const ids = createVocabularyQuestions(words, 5, previous).map(
+      (question) => question.id,
+    );
+    assert.deepEqual(
+      ids.filter((id) => previous.includes(id)),
+      [],
+    );
+  }
+  // With too few unused words, the rest come from the previous attempt.
+  const ids = createVocabularyQuestions(words.slice(0, 7), 5, previous).map(
+    (question) => question.id,
+  );
+  assert.equal(new Set(ids).size, 5);
+  assert.ok(ids.includes("word-5") && ids.includes("word-6"));
+});
