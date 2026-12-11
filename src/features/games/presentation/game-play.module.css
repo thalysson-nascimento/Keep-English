@@ -71,11 +71,25 @@
   font-weight: 900;
 }
 
-.picture {
+.pictureDisc {
+  display: grid;
   width: min(200px, 52vw);
-  height: auto;
-  border-radius: 32px;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 40%,
+    var(--surface),
+    color-mix(in srgb, var(--surface) 88%, #7c3aed)
+  );
+  box-shadow: 0 5px 0 var(--line);
   animation: bounce 0.5s ease;
+}
+
+.picture {
+  width: 68%;
+  height: auto;
 }
 
 .speaker {
@@ -124,6 +138,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   width: 100%;
+  margin-top: 14px;
 }
 
 .option {
@@ -449,4 +464,77 @@
   .resultStars svg {
     animation: none;
   }
+}
+
+.leaveDialog {
+  width: min(380px, calc(100% - 32px));
+  padding: 28px 20px 20px;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 6px 0 rgb(0 0 0 / 12%);
+  text-align: center;
+}
+
+.leaveDialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.leaveDialog h2 {
+  margin: 0 0 10px;
+  font-size: 21px;
+  font-weight: 900;
+}
+
+.leaveDialog p {
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.dialogClose {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.dialogActions {
+  display: flex;
+  gap: 12px;
+}
+
+.dialogCancel,
+.dialogLeave {
+  min-height: 48px;
+  flex: 1;
+  border-radius: 14px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.dialogCancel {
+  border: 2px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--line);
+  color: var(--text);
+}
+
+.dialogLeave {
+  border: none;
+  background: #ff4b4b;
+  box-shadow: 0 4px 0 #d33131;
+  color: #fff;
 }

@@ -15,9 +15,9 @@ import styles from "./games.module.css";
 type LevelState = GamesStatus["games"][number]["levels"][number];
 type NodeState = "done" | "current" | "locked";
 
-// Node centres on a 100 × 1000 canvas: five rows of 200, alternating sides.
-const rowHeight = 200;
-const nodeX = (index: number) => (index % 2 ? 72 : 28);
+// Node centres on a 100 × 750 canvas: rows of 150 that overlap the cards, alternating sides.
+const rowHeight = 150;
+const nodeX = (index: number) => (index % 2 ? 73 : 27);
 const nodeY = (index: number) => index * rowHeight + 82;
 
 function segmentPath(index: number): string {
@@ -27,7 +27,9 @@ function segmentPath(index: number): string {
     nodeX(index + 1),
     nodeY(index + 1),
   ];
-  return `M${x1} ${y1} L${x2} ${y2}`;
+  // A gentle arc bowing upwards, towards the next node's side.
+  const [cx, cy] = [(x1 + x2) / 2 + (x2 - x1) * 0.12, (y1 + y2) / 2 - 24];
+  return `M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}`;
 }
 
 // The level to play next: the first unlocked one without 3 stars.
@@ -146,7 +148,7 @@ export function GameLevels({ gameId }: { gameId: string }) {
           <Image
             alt=""
             height={40}
-            src={getCoverImage("trophy")}
+            src={getCoverImage("medal")}
             unoptimized
             width={40}
           />
@@ -175,6 +177,7 @@ export function GameLevels({ gameId }: { gameId: string }) {
           aria-hidden="true"
           className={styles.trailLine}
           preserveAspectRatio="none"
+          style={{ height: rowHeight * total }}
           viewBox={`0 0 100 ${rowHeight * total}`}
         >
           {levelSizes.slice(1).map((_, index) => (
@@ -214,7 +217,13 @@ export function GameLevels({ gameId }: { gameId: string }) {
                     className={styles.node}
                     role="img"
                   >
-                    <Lock aria-hidden="true" size={30} />
+                    <Image
+                      alt=""
+                      height={40}
+                      src={getCoverImage("lock")}
+                      unoptimized
+                      width={40}
+                    />
                   </span>
                 ) : (
                   <Link

@@ -3,7 +3,13 @@
 import { Check, Flame, Star, Volume2, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { type FormEvent, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  type FormEvent,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   playCorrectAnswerSound,
   playWrongAnswerSound,
@@ -115,6 +121,8 @@ export function GamePlay({ gameId, level }: { gameId: string; level: number }) {
   const { t } = useI18n();
   // Leaving the game returns to the levels screen beneath it in the history.
   const goBack = useGoBack(`/jogos/${gameId}`);
+  const leaveDialog = useRef<HTMLDialogElement>(null);
+  const closeLeaveDialog = () => leaveDialog.current?.close();
   // The round is shuffled in the browser only, so server HTML never mismatches.
   const isClient = useSyncExternalStore(
     noSubscription,
@@ -248,11 +256,45 @@ export function GamePlay({ gameId, level }: { gameId: string; level: number }) {
         <button
           aria-label={t("games.close")}
           className={styles.close}
-          onClick={goBack}
+          onClick={() => leaveDialog.current?.showModal()}
           type="button"
         >
           <X aria-hidden="true" size={24} />
         </button>
+        <dialog
+          aria-describedby="leave-game-text"
+          aria-labelledby="leave-game-title"
+          className={styles.leaveDialog}
+          ref={leaveDialog}
+        >
+          <button
+            aria-label={t("games.leave.dismiss")}
+            className={styles.dialogClose}
+            onClick={closeLeaveDialog}
+            type="button"
+          >
+            <X aria-hidden="true" size={22} />
+          </button>
+          <h2 id="leave-game-title">{t("games.leave.title")}</h2>
+          <p id="leave-game-text">{t("games.leave.text")}</p>
+          <div className={styles.dialogActions}>
+            <button
+              autoFocus
+              className={styles.dialogCancel}
+              onClick={closeLeaveDialog}
+              type="button"
+            >
+              {t("common.cancel")}
+            </button>
+            <button
+              className={styles.dialogLeave}
+              onClick={goBack}
+              type="button"
+            >
+              {t("games.leave.confirm")}
+            </button>
+          </div>
+        </dialog>
         <div
           aria-label={t("games.progress", {
             current: index + 1,
@@ -286,15 +328,17 @@ export function GamePlay({ gameId, level }: { gameId: string; level: number }) {
             <Volume2 aria-hidden="true" size={56} />
           </button>
         ) : (
-          <Image
-            alt=""
-            className={styles.picture}
-            height={200}
-            priority
-            src={getWordImage(gameId, question.word.id)}
-            unoptimized
-            width={200}
-          />
+          <span className={styles.pictureDisc}>
+            <Image
+              alt=""
+              className={styles.picture}
+              height={200}
+              priority
+              src={getWordImage(gameId, question.word.id)}
+              unoptimized
+              width={200}
+            />
+          </span>
         )}
         {question.type !== "listen" && (
           <Sentence
