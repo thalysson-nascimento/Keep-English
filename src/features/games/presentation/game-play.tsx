@@ -25,6 +25,7 @@ import {
   levelSizes,
 } from "../domain/game-rules";
 import { buildQuestions, type GameQuestion } from "../domain/game-session";
+import { useGoBack } from "./games-back-button";
 import { getWordImage } from "./game-text";
 import styles from "./game-play.module.css";
 
@@ -57,6 +58,7 @@ function ResultScreen({
   onRetry: () => void;
 }) {
   const { t } = useI18n();
+  const goBack = useGoBack(`/jogos/${gameId}`);
   const hasNext = result.nextUnlocked && level < levelSizes.length;
   return (
     <section aria-live="polite" className={styles.result}>
@@ -89,6 +91,7 @@ function ResultScreen({
           <Link
             className={styles.primary}
             href={`/jogar/${gameId}/${level + 1}`}
+            replace
           >
             {t("games.result.next")}
           </Link>
@@ -100,9 +103,9 @@ function ResultScreen({
         >
           {t("games.result.retry")}
         </button>
-        <Link className={styles.secondary} href={`/jogos/${gameId}`}>
+        <button className={styles.secondary} onClick={goBack} type="button">
           {t("games.result.levels")}
-        </Link>
+        </button>
       </div>
     </section>
   );
@@ -110,6 +113,8 @@ function ResultScreen({
 
 export function GamePlay({ gameId, level }: { gameId: string; level: number }) {
   const { t } = useI18n();
+  // Leaving the game returns to the levels screen beneath it in the history.
+  const goBack = useGoBack(`/jogos/${gameId}`);
   // The round is shuffled in the browser only, so server HTML never mismatches.
   const isClient = useSyncExternalStore(
     noSubscription,
@@ -240,13 +245,14 @@ export function GamePlay({ gameId, level }: { gameId: string; level: number }) {
         </div>
       )}
       <header className={styles.top}>
-        <Link
+        <button
           aria-label={t("games.close")}
           className={styles.close}
-          href={`/jogos/${gameId}`}
+          onClick={goBack}
+          type="button"
         >
           <X aria-hidden="true" size={24} />
-        </Link>
+        </button>
         <div
           aria-label={t("games.progress", {
             current: index + 1,

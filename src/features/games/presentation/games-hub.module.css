@@ -1,0 +1,377 @@
+.page {
+  max-width: 560px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(20px + env(safe-area-inset-top)) 16px
+    calc(28px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg) 94%, #7c3aed);
+  color: var(--text);
+}
+
+.heading {
+  margin: 14px 0 6px;
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.subtitle {
+  margin: 0 0 18px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stat {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  min-height: 62px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  color: #fff;
+}
+
+/* Diagonal band of light across the card, as in the layout. */
+.stat::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 58%,
+    rgb(255 255 255 / 16%) 58%,
+    rgb(255 255 255 / 16%) 74%,
+    transparent 74%
+  );
+  content: "";
+  pointer-events: none;
+}
+
+.stat[data-tone="purple"] {
+  border: 1px solid #a78bfa;
+  background: linear-gradient(180deg, #8b5cf6, #6d28d9);
+  box-shadow: 0 5px 0 #4c1d95;
+}
+
+.stat[data-tone="orange"] {
+  border: 1px solid #fcd34d;
+  background: linear-gradient(180deg, #fbbf24, #f97316);
+  box-shadow: 0 5px 0 #c2410c;
+}
+
+.stat > img {
+  position: relative;
+  flex-shrink: 0;
+  width: 26px;
+  height: auto;
+}
+
+.statText {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.statText strong {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.statText span {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.statArt {
+  position: relative;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.statArt img {
+  display: block;
+  width: 44px;
+  height: auto;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 18%));
+}
+
+.statSparkleBig,
+.statSparkleSmall {
+  position: absolute;
+  fill: #fff;
+}
+
+.statSparkleBig {
+  top: -2px;
+  right: -6px;
+  width: 12px;
+  height: 12px;
+}
+
+.statSparkleSmall {
+  right: -4px;
+  bottom: 8px;
+  width: 7px;
+  height: 7px;
+}
+
+.error {
+  color: #dc2626;
+  font-weight: 800;
+}
+
+.error button {
+  border: none;
+  background: none;
+  color: var(--purple-soft);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 10px 14px;
+  border: 1px solid #a78bfa;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    0 6px 0 #4c1d95;
+  color: #fff;
+  text-align: center;
+  text-decoration: none;
+  transition: transform 0.15s;
+}
+
+.card:active {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    0 2px 0 #4c1d95;
+}
+
+.card:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.art {
+  position: relative;
+  display: grid;
+  width: 100%;
+  max-width: 170px;
+  aspect-ratio: 1;
+  place-items: center;
+}
+
+/* Soft rings that grow from the disc outwards; each card has its own pace. */
+.halo,
+.halo::before,
+.halo::after {
+  position: absolute;
+  width: 68%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.halo {
+  width: 86%;
+  border: 1px solid rgb(255 255 255 / 10%);
+  background: rgb(255 255 255 / 4%);
+}
+
+.halo::before,
+.halo::after {
+  top: 50%;
+  left: 50%;
+  width: 79%;
+  border: 2px solid rgb(255 255 255 / 30%);
+  background: rgb(255 255 255 / 7%);
+  content: "";
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(1);
+  animation: ripple var(--pulse, 3.6s) ease-out infinite;
+}
+
+.halo::after {
+  animation-delay: calc(var(--pulse, 3.6s) / 2);
+}
+
+.card:nth-child(1) .halo {
+  --pulse: 3.4s;
+}
+
+.card:nth-child(2) .halo {
+  --pulse: 4.1s;
+}
+
+.card:nth-child(3) .halo {
+  --pulse: 3.8s;
+}
+
+.card:nth-child(4) .halo {
+  --pulse: 4.6s;
+}
+
+.card:nth-child(5) .halo {
+  --pulse: 3.1s;
+}
+
+.card:nth-child(6) .halo {
+  --pulse: 4.3s;
+}
+
+.disc {
+  position: relative;
+  display: grid;
+  width: 68%;
+  aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+  border: 5px solid rgb(255 255 255 / 85%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #fff, #ede9fe 75%);
+  box-shadow:
+    0 0 0 6px rgb(255 255 255 / 18%),
+    0 8px 18px rgb(46 16 101 / 35%);
+}
+
+.cover {
+  width: 74%;
+  height: auto;
+  filter: drop-shadow(0 4px 4px rgb(46 16 101 / 18%));
+}
+
+/* The airport art is a full sky disc. */
+.cover[data-fill] {
+  width: 100%;
+  filter: none;
+}
+
+.sparkleGold,
+.sparkleBlue,
+.sparklePink,
+.sparkleTiny {
+  position: absolute;
+}
+
+.sparkleGold {
+  top: 6%;
+  right: 6%;
+  width: 16px;
+  fill: #fcd34d;
+}
+
+.sparkleBlue {
+  top: 9%;
+  left: 7%;
+  width: 11px;
+  fill: #93c5fd;
+}
+
+.sparklePink {
+  bottom: 14%;
+  left: 5%;
+  width: 14px;
+  fill: #f9a8d4;
+}
+
+.sparkleTiny {
+  right: 9%;
+  bottom: 20%;
+  width: 9px;
+  fill: #bfdbfe;
+}
+
+.dotLeft,
+.dotRight {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f0abfc;
+  opacity: 0.8;
+}
+
+.dotLeft {
+  top: 52%;
+  left: 3%;
+}
+
+.dotRight {
+  top: 22%;
+  right: 3%;
+}
+
+.title {
+  margin-top: 2px;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.dots {
+  display: flex;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.dots i {
+  width: 17px;
+  height: 17px;
+  border: 2px solid rgb(255 255 255 / 75%);
+  border-radius: 50%;
+}
+
+.dots i[data-done] {
+  border-color: #fdba74;
+  background: radial-gradient(circle at 35% 30%, #fde68a, #f97316 70%);
+  box-shadow: 0 1px 2px rgb(124 45 18 / 40%);
+}
+
+.meta {
+  margin-top: 6px;
+  color: #ede9fe;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+@keyframes ripple {
+  0% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halo::before,
+  .halo::after {
+    animation: none;
+  }
+}

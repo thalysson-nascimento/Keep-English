@@ -16,3 +16,8 @@ export function getGameTitleKey(gameId: string): TranslationKey {
 export function getWordImage(gameId: string, wordId: string): string {
   return `/games/${gameId}/${wordId}.webp`;
 }
+
+// 3D art for game covers and the games screen (trophy and star included).
+export function getCoverImage(name: string): string {
+  return `/games/covers/${name}.webp`;
+}

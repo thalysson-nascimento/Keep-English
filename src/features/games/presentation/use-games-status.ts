@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { requestApiJson } from "@/shared/lib/api-client";
+import {
+  requestApiJson,
+  subscribeToAccountDataChanged,
+} from "@/shared/lib/api-client";
 import {
   gamesStatusSchema,
   type GamesStatus,
@@ -27,6 +30,12 @@ export function useGamesStatus() {
       });
     return () => controller.abort();
   }, [reload]);
+
+  // A saved level refreshes screens kept alive in the history.
+  useEffect(
+    () => subscribeToAccountDataChanged(() => setReload((count) => count + 1)),
+    [],
+  );
 
   return { status, failed, retry: () => setReload((count) => count + 1) };
 }

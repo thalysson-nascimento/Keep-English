@@ -1,13 +1,14 @@
 "use client";
 
-import { ArrowLeft, Lock, Star, Trophy } from "lucide-react";
+import { Lock, Star, Trophy } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useI18n } from "@/shared/i18n/locale-provider";
 import type { GamesStatus } from "../application/games-api.schema";
 import { findGame, type Game } from "../domain/game-catalog";
 import { getLevelWords, levelSizes } from "../domain/game-rules";
-import { getGameTitleKey, getWordImage } from "./game-text";
+import { GamesBackButton } from "./games-back-button";
+import { getCoverImage, getGameTitleKey, getWordImage } from "./game-text";
 import { useGamesStatus } from "./use-games-status";
 import styles from "./games.module.css";
 
@@ -83,16 +84,14 @@ export function GameLevels({ gameId }: { gameId: string }) {
 
   return (
     <div className={styles.page}>
-      <Link className={styles.back} href="/jogos">
-        <ArrowLeft aria-hidden="true" size={18} />
-        {t("games.title")}
-      </Link>
+      <GamesBackButton fallback="/jogos">{t("games.title")}</GamesBackButton>
       <header className={styles.levelsHero}>
         <span className={styles.heroArt}>
           <Image
             alt=""
             height={112}
-            src={getWordImage(game.id, game.cover)}
+            data-fill={game.id === "airport" || undefined}
+            src={getCoverImage(game.id)}
             unoptimized
             width={112}
           />

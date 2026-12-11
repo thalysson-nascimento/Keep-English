@@ -11,16 +11,21 @@ const port = 8772;
 const nextShims = {
   name: "next-shims",
   setup(builder) {
-    builder.onResolve({ filter: /^next\/(link|image)$/ }, (args) => ({
-      path: args.path,
-      namespace: "shim",
-    }));
+    builder.onResolve(
+      { filter: /^next\/(link|image|navigation)$/ },
+      (args) => ({
+        path: args.path,
+        namespace: "shim",
+      }),
+    );
     builder.onLoad({ filter: /.*/, namespace: "shim" }, (args) => ({
       loader: "tsx",
       resolveDir: resolve("."),
       contents: args.path.endsWith("link")
-        ? "export default function Link({ href, ...props }) { return <a href={href} {...props} />; }"
-        : "export default function Image({ unoptimized, priority, ...props }) { return <img {...props} />; }",
+        ? "export default function Link({ href, replace, ...props }) { return <a href={href} {...props} />; }"
+        : args.path.endsWith("navigation")
+          ? "export const useRouter = () => ({ back: () => history.back(), replace: (url) => location.replace(url) });"
+          : "export default function Image({ unoptimized, priority, ...props }) { return <img {...props} />; }",
     }));
   },
 };
@@ -37,13 +42,13 @@ const result = await build({
       const view = params.get('view') ?? 'home';
       const level = Number(params.get('level') ?? 1);
       const screens = {
-        home: <GamesHomeCard />,
+        home: <div style={{ maxWidth: 440, margin: "auto", padding: 16 }}><GamesHomeCard /></div>,
         hub: <GamesHub />,
         levels: <GameLevels gameId="body" />,
         play: <GamePlay gameId="body" level={level} />,
       };
       createRoot(document.getElementById('root')).render(
-        <LocaleProvider locale="pt-BR">{screens[view]}</LocaleProvider>);`,
+        <LocaleProvider locale={params.get('locale') ?? 'pt-BR'}>{screens[view]}</LocaleProvider>);`,
     loader: "tsx",
     resolveDir: resolve("."),
   },
@@ -100,10 +105,19 @@ createServer(async (request, response) => {
     const answers = JSON.parse(body).answers;
     const words = findGame("body").words;
     const score = answers.filter(
-      (a) => words.find((w) => w.id === a.wordId)?.en === a.answer.trim().toLowerCase(),
+      (a) =>
+        words.find((w) => w.id === a.wordId)?.en ===
+        a.answer.trim().toLowerCase(),
     ).length;
     const total = answers.length;
-    const stars = score === total ? 3 : score / total >= 0.85 ? 2 : score / total >= 0.7 ? 1 : 0;
+    const stars =
+      score === total
+        ? 3
+        : score / total >= 0.85
+          ? 2
+          : score / total >= 0.7
+            ? 1
+            : 0;
     return json({
       status: "ok",
       score,
@@ -121,7 +135,7 @@ createServer(async (request, response) => {
   }
   response.setHeader("Content-Type", "text/html; charset=utf-8");
   response.end(
-    `<!doctype html><html lang="pt-BR"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prévia jogos</title><link rel="stylesheet" href="/preview.css"></head><body style="max-width:440px;margin:auto;padding:16px"><div id="root"></div><script src="/preview.js"></script></body></html>`,
+    `<!doctype html><html lang="pt-BR"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prévia jogos</title><link rel="stylesheet" href="/preview.css"></head><body style="margin:0"><div id="root"></div><script src="/preview.js"></script></body></html>`,
   );
 }).listen(port, "127.0.0.1", () =>
   console.log(`Games preview: http://127.0.0.1:${port}`),

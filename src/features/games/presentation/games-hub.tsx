@@ -1,13 +1,49 @@
 "use client";
 
-import { ArrowLeft, Star, Trophy } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useI18n } from "@/shared/i18n/locale-provider";
 import { games } from "../domain/game-catalog";
-import { getGameTitleKey, getWordImage } from "./game-text";
+import { GamesBackButton } from "./games-back-button";
+import { getCoverImage, getGameTitleKey } from "./game-text";
 import { useGamesStatus } from "./use-games-status";
-import styles from "./games.module.css";
+import styles from "./games-hub.module.css";
+
+// Four-point sparkle used around the covers and on the stat cards.
+function Sparkle({ className }: { className: string }) {
+  return (
+    <svg aria-hidden="true" className={className} viewBox="0 0 24 24">
+      <path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" />
+    </svg>
+  );
+}
+
+function StatCard({
+  image,
+  label,
+  tone,
+  value,
+}: {
+  image: string;
+  label: string;
+  tone: "purple" | "orange";
+  value: number | string;
+}) {
+  return (
+    <div className={styles.stat} data-tone={tone}>
+      <Image alt="" height={30} src={image} unoptimized width={30} />
+      <span className={styles.statText}>
+        <strong>{value}</strong>
+        <span>{label}</span>
+      </span>
+      <span aria-hidden="true" className={styles.statArt}>
+        <Image alt="" height={52} src={image} unoptimized width={52} />
+        <Sparkle className={styles.statSparkleBig} />
+        <Sparkle className={styles.statSparkleSmall} />
+      </span>
+    </div>
+  );
+}
 
 export function GamesHub() {
   const { t } = useI18n();
@@ -22,24 +58,23 @@ export function GamesHub() {
 
   return (
     <div className={styles.page}>
-      <Link className={styles.back} href="/">
-        <ArrowLeft aria-hidden="true" size={18} />
-        {t("games.back")}
-      </Link>
+      <GamesBackButton fallback="/">{t("games.back")}</GamesBackButton>
       <h1 className={styles.heading}>{t("games.title")}</h1>
       <p className={styles.subtitle}>{t("games.subtitle")}</p>
 
       <div className={styles.stats}>
-        <div className={styles.stat}>
-          <Trophy aria-hidden="true" size={22} />
-          <strong>{status?.correctWords ?? "–"}</strong>
-          <span>{t("games.correctWords")}</span>
-        </div>
-        <div className={styles.stat}>
-          <Star aria-hidden="true" size={22} />
-          <strong>{status ? totalStars : "–"}</strong>
-          <span>{t("games.stars")}</span>
-        </div>
+        <StatCard
+          image={getCoverImage("trophy")}
+          label={t("games.correctWords")}
+          tone="purple"
+          value={status?.correctWords ?? "–"}
+        />
+        <StatCard
+          image={getCoverImage("star")}
+          label={t("games.stars")}
+          tone="orange"
+          value={status ? totalStars : "–"}
+        />
       </div>
 
       {failed && (
@@ -52,28 +87,41 @@ export function GamesHub() {
       )}
 
       <div className={styles.grid}>
-        {games.map((game, index) => {
+        {games.map((game) => {
           const levels = status?.games.find(
             (entry) => entry.id === game.id,
           )?.levels;
           const done = levels?.filter((level) => level.bestStars === 3).length;
           return (
             <Link
-              className={styles.gameCard}
-              data-tone={index % 3}
+              className={styles.card}
               href={`/jogos/${game.id}`}
               key={game.id}
             >
-              <Image
-                alt=""
-                className={styles.gameArt}
-                height={120}
-                src={getWordImage(game.id, game.cover)}
-                unoptimized
-                width={120}
-              />
-              <strong>{t(getGameTitleKey(game.id))}</strong>
-              <span className={styles.levelDots} aria-hidden="true">
+              <span aria-hidden="true" className={styles.art}>
+                <span className={styles.halo} />
+                <Sparkle className={styles.sparkleGold} />
+                <Sparkle className={styles.sparkleBlue} />
+                <Sparkle className={styles.sparklePink} />
+                <Sparkle className={styles.sparkleTiny} />
+                <i className={styles.dotLeft} />
+                <i className={styles.dotRight} />
+                <span className={styles.disc}>
+                  <Image
+                    alt=""
+                    className={styles.cover}
+                    data-fill={game.id === "airport" || undefined}
+                    height={160}
+                    src={getCoverImage(game.id)}
+                    unoptimized
+                    width={160}
+                  />
+                </span>
+              </span>
+              <strong className={styles.title}>
+                {t(getGameTitleKey(game.id))}
+              </strong>
+              <span aria-hidden="true" className={styles.dots}>
                 {Array.from({ length: 5 }, (_, dot) => (
                   <i
                     data-done={levels?.[dot]?.bestStars === 3 || undefined}
@@ -81,7 +129,7 @@ export function GamesHub() {
                   />
                 ))}
               </span>
-              <span className={styles.gameMeta}>
+              <span className={styles.meta}>
                 {t("games.levelsDone", { done: done ?? 0, total: 5 })}
               </span>
             </Link>
