@@ -125,6 +125,10 @@
   padding: var(--space-6) var(--space-4) 6.5rem;
 }
 
+.embeddedMain {
+  padding: var(--space-6) var(--space-4);
+}
+
 .navigation {
   position: fixed;
   z-index: 10;

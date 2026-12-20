@@ -8,6 +8,8 @@ import styles from "./app-shell.module.css";
 
 interface AppShellProps {
   children: ReactNode;
+  /** The Android app already draws the header and the menu around this page. */
+  embedded?: boolean;
   headerStats: ReactNode;
 }
 
@@ -25,9 +27,20 @@ function isActiveRoute(pathname: string, href: string): boolean {
     : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppShell({ children, headerStats }: AppShellProps) {
+export function AppShell({
+  children,
+  embedded = false,
+  headerStats,
+}: AppShellProps) {
   const pathname = usePathname();
   const { t } = useI18n();
+
+  if (embedded)
+    return (
+      <div className={styles.shell}>
+        <main className={styles.embeddedMain}>{children}</main>
+      </div>
+    );
 
   return (
     <div className={styles.shell}>
