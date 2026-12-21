@@ -207,7 +207,7 @@ function RankingChart({
   );
 }
 
-function RankingSkeleton({ label }: { label: string }) {
+export function RankingSkeleton({ label }: { label: string }) {
   return (
     <div aria-label={label} className={styles.loading}>
       <div className={`${styles.card} ${styles.podiumSkeleton}`} />

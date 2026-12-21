@@ -92,7 +92,7 @@ function formatStatValue(
   return String(profile[key]);
 }
 
-function ProfileSkeleton({ label }: { label: string }) {
+export function ProfileSkeleton({ label }: { label: string }) {
   return (
     <div aria-label={label} className={styles.profile}>
       <div className={`${styles.card} ${styles.heroSkeleton}`} />

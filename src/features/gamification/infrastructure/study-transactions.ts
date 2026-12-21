@@ -1,6 +1,6 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { getDateStart } from "@/features/home/domain/home-date";
+import { getDateStart, shiftDateKey } from "@/features/home/domain/home-date";
 import { convertReferral } from "@/features/referral/infrastructure/prisma-referral-repository";
 import { getDailyGoalReward } from "../domain/study-rewards";
 
@@ -18,7 +18,14 @@ export function countWordsOnDay(
   dateKey: string,
 ) {
   return transaction.word.count({
-    where: { userId, source: null, createdAt: { gte: getDateStart(dateKey) } },
+    where: {
+      userId,
+      source: null,
+      createdAt: {
+        gte: getDateStart(dateKey),
+        lt: getDateStart(shiftDateKey(dateKey, 1)),
+      },
+    },
   });
 }
 

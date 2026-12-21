@@ -1,8 +1,7 @@
 import { getSessionFromHeaders } from "@/core/auth/session";
-import { getUserEntitlements } from "@/features/billing/infrastructure/billing-service";
 import { createPrismaDailyGoalsRepository } from "@/features/home/infrastructure/prisma-daily-goals-repository";
 import { getHomeData } from "@/features/home/application/get-home-data";
-import { createPrismaTestsRepository } from "@/features/tests/infrastructure/prisma-tests-repository";
+import { getHomeTestAccess } from "@/features/tests/infrastructure/home-test-access";
 import { createPrismaWordsRepository } from "@/features/words/infrastructure/prisma-words-repository";
 
 export async function GET(request: Request) {
@@ -19,21 +18,14 @@ export async function GET(request: Request) {
   const now = new Date();
   const wordsRepository = createPrismaWordsRepository(userId);
   const goalsRepository = createPrismaDailyGoalsRepository(userId);
-  const testsRepository = createPrismaTestsRepository(userId);
-  const [home, lastTestAt, entitlements] = await Promise.all([
+  const [home, testAccess] = await Promise.all([
     getHomeData(wordsRepository, goalsRepository, now),
-    testsRepository.findLatestCompletion(),
-    getUserEntitlements(userId),
+    getHomeTestAccess(userId, now),
   ]);
 
   return Response.json({
     ...home,
-    unlimitedTests: entitlements.unlimitedTests,
-    cooldownBypass:
-      !entitlements.unlimitedTests && lastTestAt
-        ? await testsRepository.findRewardForTest(lastTestAt, now)
-        : false,
-    lastTestAt: lastTestAt?.getTime() ?? null,
+    ...testAccess,
     now: now.getTime(),
   });
 }

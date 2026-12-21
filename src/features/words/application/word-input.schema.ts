@@ -7,5 +7,7 @@ export const wordInputSchema = z.object({
     .string()
     .trim()
     .max(200, "A frase deve ter no máximo 200 caracteres.")
+    // The form sends null when no example was found.
+    .nullable()
     .transform((value) => value || null),
 });

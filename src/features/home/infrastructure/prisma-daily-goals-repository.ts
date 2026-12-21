@@ -6,7 +6,7 @@ import {
   countWordsOnDay,
   lockStudyAccount,
 } from "@/features/gamification/infrastructure/study-transactions";
-import { shiftDateKey } from "../domain/home-date";
+import { getGoalEffectiveDate } from "../domain/daily-goal-rules";
 import { findCurrentDailyGoal } from "./current-daily-goal";
 
 export function createPrismaDailyGoalsRepository(
@@ -63,12 +63,12 @@ export function createPrismaDailyGoalsRepository(
           const todayCount = active
             ? await countWordsOnDay(transaction, userId, dateKey)
             : 0;
-          // A bigger goal after reaching today's one reopens today; other changes wait a day.
-          const replacesToday =
-            !active || (todayCount >= active.goal && goal > todayCount);
-          const effectiveDate = replacesToday
-            ? dateKey
-            : shiftDateKey(dateKey, 1);
+          const effectiveDate = getGoalEffectiveDate(
+            dateKey,
+            active?.goal ?? null,
+            todayCount,
+            goal,
+          );
           await transaction.dailyGoal.upsert({
             where: { userId_dateKey: { userId, dateKey: effectiveDate } },
             create: { userId, dateKey: effectiveDate, goal },

@@ -13,6 +13,14 @@ A regressão também rejeita cadastro sem meta da data atual, ignora metas venci
 
 Metas já concluídas no dia permanecem ativas mesmo quando a versão anterior não criou uma configuração para a data. O teste confere cadastro liberado, recompensa única e mudanças válidas apenas no próximo dia. Também verifica o calendário com datas distintas por conta e o limite de mês no fuso do app.
 
+## Sincronização do estudo offline (aplicativo Android)
+
+```text
+node --import ./scripts/with-project-variables.mjs --import ./tests/server-only-hook.mjs --conditions=react-server --import tsx --test tests/study-sync.integration.test.ts
+```
+
+Usa um schema PostgreSQL temporário. Confere que repetir o envio, inclusive ao mesmo tempo, não duplica palavras nem XP, que cada meta fica no próprio dia, que a exclusão vale só para a conta e que metas sem palavras suficientes ou com mais de 30 dias não pagam.
+
 ## Assinatura Google Play
 
 ```text
