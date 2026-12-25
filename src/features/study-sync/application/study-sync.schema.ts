@@ -4,6 +4,7 @@ import { wordInputSchema } from "@/features/words/application/word-input.schema"
 
 export const maxSyncDays = 60;
 export const maxSyncDeletions = 500;
+export const maxSyncDayWords = 500;
 
 const goalSchema = z.union([
   z.literal(3),
@@ -20,7 +21,7 @@ const syncDaySchema = z
     goals: z.array(goalSchema).max(5),
     words: z
       .array(wordInputSchema.extend({ createdAt: z.number().int().positive() }))
-      .max(500),
+      .max(maxSyncDayWords),
   })
   .refine(
     ({ dateKey, words }) =>
@@ -71,6 +72,7 @@ export const studySnapshotSchema = z.object({
   }),
   tests: z.object({
     unlimitedTests: z.boolean(),
+    unlimitedWords: z.boolean().default(false),
     cooldownBypass: z.boolean(),
     lastTestAt: z.number().int().nullable(),
   }),

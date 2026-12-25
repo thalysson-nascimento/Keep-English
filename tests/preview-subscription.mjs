@@ -80,6 +80,7 @@ createServer((request, response) => {
                 autoRenewing: true,
               }
             : null,
+        referralPremiumEndsAt: null,
       }),
     );
   }

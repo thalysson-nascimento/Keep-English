@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { canSaveWord } from "../src/features/home/domain/daily-goal-rules";
 import {
   dailyGoals,
   getDailyGoalReward,
@@ -148,4 +149,13 @@ test("grading uses the server question snapshot and rejects duplicate or foreign
     null,
   );
   assert.equal(gradeExam([], []), null);
+});
+
+test("only Premium saves words after the biggest daily goal", () => {
+  assert.equal(canSaveWord(null, 0, true), false);
+  assert.equal(canSaveWord(20, 19, false), true);
+  assert.equal(canSaveWord(20, 20, false), false);
+  assert.equal(canSaveWord(5, 5, true), false);
+  assert.equal(canSaveWord(20, 20, true), true);
+  assert.equal(canSaveWord(20, 300, true), true);
 });

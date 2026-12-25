@@ -8,6 +8,7 @@ import type {
 import type { NewWord, Word } from "@/features/words/domain/word";
 import { getPrismaClient } from "@/core/database/prisma";
 import { DailyGoalRequiredError } from "@/features/words/application/words-repository";
+import { canSaveWord } from "@/features/home/domain/daily-goal-rules";
 import { getDateKey } from "@/features/home/domain/home-date";
 import { findCurrentDailyGoal } from "@/features/home/infrastructure/current-daily-goal";
 import {
@@ -63,13 +64,18 @@ export function createPrismaWordsRepository(
               goalCompletion.dateKey,
             );
             if (!activeGoal) throw new DailyGoalRequiredError();
-            // A reached goal must be raised before saving more words today.
             const todayCount = await countWordsOnDay(
               transaction,
               userId,
               goalCompletion.dateKey,
             );
-            if (todayCount >= activeGoal.goal)
+            if (
+              !canSaveWord(
+                activeGoal.goal,
+                todayCount,
+                goalCompletion.unlimitedWords,
+              )
+            )
               throw new DailyGoalRequiredError();
             const record = await transaction.word.create({
               data: { ...word, userId },

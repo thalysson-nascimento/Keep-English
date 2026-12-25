@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { getSessionFromHeaders } from "@/core/auth/session";
+import { getUserEntitlements } from "@/features/billing/infrastructure/billing-service";
+import { maxDailyGoal } from "@/features/gamification/domain/study-rewards";
 import { getGoalValidationData } from "@/features/home/application/get-home-data";
 import { createPrismaDailyGoalsRepository } from "@/features/home/infrastructure/prisma-daily-goals-repository";
 import { wordInputSchema } from "@/features/words/application/word-input.schema";
@@ -84,8 +86,13 @@ export async function POST(request: Request) {
   }
 
   try {
+    // Only matters after the biggest goal, so the other words skip the subscription query.
+    const unlimitedWords =
+      goalData.todayWords >= maxDailyGoal &&
+      (await getUserEntitlements(userId)).unlimitedWords;
     const word = await createWord(wordsRepository, parsedBody.data, {
       dateKey: goalData.todayKey,
+      unlimitedWords,
     });
     if (!word) return Response.json({ status: "duplicate" }, { status: 409 });
     return Response.json({ status: "created", word }, { status: 201 });

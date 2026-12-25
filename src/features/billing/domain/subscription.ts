@@ -20,6 +20,7 @@ export interface PremiumEntitlements {
   adsDisabled: boolean;
   unlimitedTests: boolean;
   unlimitedBattles: boolean;
+  unlimitedWords: boolean;
 }
 
 export const entitledSubscriptionStates = [
@@ -56,5 +57,6 @@ export function getPremiumEntitlements(
     adsDisabled: isPremium,
     unlimitedTests: isPremium,
     unlimitedBattles: isPremium,
+    unlimitedWords: isPremium,
   };
 }

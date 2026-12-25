@@ -12,6 +12,7 @@ export const homeResponseSchema = z.object({
   pendingGoal: z.number().int().positive().nullable().default(null),
   dailyRewardXp: z.number().int().nonnegative().default(0),
   unlimitedTests: z.boolean().default(false),
+  unlimitedWords: z.boolean().default(false),
   cooldownBypass: z.boolean(),
   greetingPeriod: z.enum(["morning", "afternoon", "evening"]),
   goalReached: z.boolean(),

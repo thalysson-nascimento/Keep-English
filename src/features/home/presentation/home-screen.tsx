@@ -1,5 +1,6 @@
 "use client";
 
+import { PremiumDialog } from "@/features/billing/presentation/premium-dialog";
 import { ReferralBanner } from "@/features/referral/presentation/referral-banner";
 import { GamesHomeCard } from "@/features/games/presentation/games-home-card";
 import {
@@ -24,14 +25,18 @@ import {
   WordList,
   WordListSkeleton,
 } from "@/features/words/presentation/components/word-list";
-import { Search } from "lucide-react";
+import { Infinity as InfinityIcon, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/shared/i18n/locale-provider";
 import styles from "./home-screen.module.css";
 import { RewardedTestButton } from "@/features/tests/presentation/rewarded-test-button";
-import { getDailyGoalReward } from "@/features/gamification/domain/study-rewards";
+import {
+  dailyGoals,
+  getDailyGoalReward,
+  maxDailyGoal,
+} from "@/features/gamification/domain/study-rewards";
 import { getDateKey } from "@/features/home/domain/home-date";
 
 interface HomeScreenProps {
@@ -40,7 +45,9 @@ interface HomeScreenProps {
   lastTestAt: number | null;
 }
 
-const goalOptions = [3, 5, 10, 15, 20];
+// Premium choice after the biggest goal. It only reopens the form, so it stays on this device and is never sent.
+const unlimitedGoal = Infinity;
+const unlimitedDayKey = "keep-english:unlimited-words-day";
 
 export function HomeScreen() {
   const { t } = useI18n();
@@ -144,9 +151,20 @@ function HomeDashboard({
   const [searchResultCount, setSearchResultCount] = useState(0);
   const [isSearching, setIsSearching] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [selectedGoal, setSelectedGoal] = useState<number | null>(() =>
-    initialData.goalActive ? initialData.goal : null,
+  const dailyGoalReached =
+    initialData.goalActive && initialData.today >= initialData.goal;
+  const maxGoalReached = dailyGoalReached && initialData.today >= maxDailyGoal;
+  const canUseUnlimited = initialData.unlimitedWords && maxGoalReached;
+  const studyDay = initialData.days[initialData.days.length - 1].date;
+  const [unlimitedDay, setUnlimitedDay] = useState(() =>
+    window.localStorage.getItem(unlimitedDayKey),
   );
+  const unlimitedActive = canUseUnlimited && unlimitedDay === studyDay;
+  const [isPremiumOpen, setIsPremiumOpen] = useState(false);
+  const [selectedGoal, setSelectedGoal] = useState<number | null>(() => {
+    if (unlimitedActive) return unlimitedGoal;
+    return initialData.goalActive ? initialData.goal : null;
+  });
   const [isEnablingGoal, setIsEnablingGoal] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -253,6 +271,12 @@ function HomeDashboard({
       return;
     }
 
+    if (selectedGoal === unlimitedGoal) {
+      window.localStorage.setItem(unlimitedDayKey, studyDay);
+      setUnlimitedDay(studyDay);
+      return;
+    }
+
     setIsEnablingGoal(true);
     setError("");
 
@@ -278,8 +302,6 @@ function HomeDashboard({
 
   const dailyGoalLocked =
     initialData.goalActive && initialData.today < initialData.goal;
-  const dailyGoalReached =
-    initialData.goalActive && initialData.today >= initialData.goal;
   const testLockReason = getTestLockReason(
     {
       goal: initialData.latestCompletedGoal,
@@ -323,6 +345,7 @@ function HomeDashboard({
   const canEnableGoal =
     selectedGoal !== null &&
     !isGoalOptionDisabled(selectedGoal) &&
+    !unlimitedActive &&
     (initialData.goalActive ||
       selectedGoal !== initialData.latestCompletedGoal);
   const goalMessage = dailyGoalLocked
@@ -330,19 +353,22 @@ function HomeDashboard({
         goal: initialData.goal,
         remaining: initialData.goal - initialData.today,
       })
-    : dailyGoalReached
-      ? t("home.greeting.goalReached")
-      : t("home.goal.choose");
-  const maxGoalReached =
-    dailyGoalReached &&
-    initialData.today >= goalOptions[goalOptions.length - 1];
+    : unlimitedActive
+      ? t("home.goal.unlimitedActive")
+      : canUseUnlimited
+        ? t("home.goal.unlimitedReady")
+        : dailyGoalReached
+          ? t("home.greeting.goalReached")
+          : t("home.goal.choose");
   const addWordLabel = !initialData.goalActive
     ? t("home.add.defineGoal")
-    : maxGoalReached
-      ? t("home.add.goalReachedMax")
-      : dailyGoalReached
-        ? t("home.add.chooseGoal")
-        : t("home.add.word");
+    : !dailyGoalReached || unlimitedActive
+      ? t("home.add.word")
+      : canUseUnlimited
+        ? t("home.add.enableUnlimited")
+        : maxGoalReached
+          ? t("home.add.goalReachedMax")
+          : t("home.add.chooseGoal");
   // After reaching today's goal, a bigger one reopens today instead of waiting a day.
   const raisesTodayGoal =
     dailyGoalReached &&
@@ -453,7 +479,7 @@ function HomeDashboard({
                 })}
           </p>
           <div className={styles.goalOptions}>
-            {goalOptions.map((goal) => {
+            {dailyGoals.map((goal) => {
               return (
                 <button
                   aria-pressed={selectedGoal === goal}
@@ -473,6 +499,38 @@ function HomeDashboard({
                 </button>
               );
             })}
+            {initialData.unlimitedWords ? (
+              <button
+                aria-label={
+                  canUseUnlimited
+                    ? t("home.goal.unlimited")
+                    : t("home.goal.unlimitedLocked", { goal: maxDailyGoal })
+                }
+                aria-pressed={selectedGoal === unlimitedGoal}
+                className={`${styles.goalOption} ${
+                  selectedGoal === unlimitedGoal ? styles.selectedGoal : ""
+                }`}
+                disabled={!canUseUnlimited}
+                onClick={() => setSelectedGoal(unlimitedGoal)}
+                type="button"
+              >
+                <InfinityIcon aria-hidden="true" />
+              </button>
+            ) : (
+              <div className={styles.premiumOption}>
+                {/* Looks disabled but still answers the tap, to present Premium. */}
+                <button
+                  aria-haspopup="dialog"
+                  aria-label={t("home.goal.unlimitedPremium")}
+                  className={`${styles.goalOption} ${styles.premiumGoal}`}
+                  onClick={() => setIsPremiumOpen(true)}
+                  type="button"
+                >
+                  <InfinityIcon aria-hidden="true" />
+                </button>
+                <small aria-hidden="true">{t("billing.badge")}</small>
+              </div>
+            )}
           </div>
           <button
             className={styles.enableGoal}
@@ -616,13 +674,18 @@ function HomeDashboard({
       <div className={styles.fab}>
         <button
           aria-label={t("home.add.aria")}
-          disabled={!initialData.goalActive || dailyGoalReached}
+          disabled={
+            !initialData.goalActive || (dailyGoalReached && !unlimitedActive)
+          }
           onClick={() => setIsSheetOpen(true)}
           type="button"
         >
           {addWordLabel}
         </button>
       </div>
+      {isPremiumOpen && !initialData.unlimitedWords && (
+        <PremiumDialog onClose={() => setIsPremiumOpen(false)} />
+      )}
       {isSheetOpen && (
         <WordFormSheet
           onClose={() => setIsSheetOpen(false)}

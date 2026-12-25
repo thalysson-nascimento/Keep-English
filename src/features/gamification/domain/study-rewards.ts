@@ -1,4 +1,5 @@
 export const dailyGoals = [3, 5, 10, 15, 20] as const;
+export const maxDailyGoal = Math.max(...dailyGoals);
 
 export function getDailyGoalReward(goal: number): number {
   if (!dailyGoals.some((value) => value === goal))

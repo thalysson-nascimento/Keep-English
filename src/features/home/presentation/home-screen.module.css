@@ -191,14 +191,23 @@
 
 .goalOptions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  align-items: flex-start;
+  gap: clamp(5px, 2vw, 8px);
   margin-top: 10px;
 }
 
+/* All options share one line, down to the narrowest phones. */
+.goalOptions > * {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 56px;
+}
+
 .goalOption {
-  min-width: 46px;
-  padding: 8px 15px;
+  display: grid;
+  height: 44px;
+  padding: 0;
+  place-items: center;
   border: 2px solid var(--line);
   border-radius: 14px;
   background: var(--surface);
@@ -222,6 +231,45 @@
 
 .goalOption.completedGoal {
   opacity: 0.6;
+}
+
+.goalOption svg {
+  width: 22px;
+  height: 22px;
+}
+
+.premiumOption {
+  --premium: #3a789e;
+  display: grid;
+  grid-template-columns: 100%;
+  justify-items: center;
+  gap: 7px;
+  color: var(--premium);
+}
+
+.goalOption.premiumGoal {
+  width: 100%;
+  border-color: rgba(28, 176, 246, 0.3);
+  background: rgba(28, 176, 246, 0.08);
+  box-shadow: 0 3px 0 rgba(28, 176, 246, 0.3);
+  color: var(--premium);
+}
+
+.goalOption.premiumGoal svg {
+  opacity: 0.55;
+}
+
+.premiumOption small {
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (prefers-color-scheme: dark) {
+  .premiumOption {
+    --premium: #7fc4e8;
+  }
 }
 
 .enableGoal {

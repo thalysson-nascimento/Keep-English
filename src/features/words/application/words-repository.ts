@@ -2,6 +2,7 @@ import type { NewWord, Word } from "@/features/words/domain/word";
 
 export interface GoalCompletionContext {
   dateKey: string;
+  unlimitedWords?: boolean;
 }
 
 export class DailyGoalRequiredError extends Error {

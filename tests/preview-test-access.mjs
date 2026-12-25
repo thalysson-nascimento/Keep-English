@@ -92,6 +92,27 @@ const word = {
   createdAt: new Date().toISOString(),
 };
 const previousTest = Date.now();
+const homeData = (today, goal) => ({
+  cooldownBypass: false,
+  greetingPeriod: "morning",
+  goalReached: today >= goal,
+  total: today,
+  today,
+  week: today,
+  streak: 1,
+  goal,
+  goalActive: true,
+  latestCompletedGoal: goal,
+  days: Array.from({ length: 7 }, (_, i) => ({
+    date: `2026-11-${24 + i}`,
+    count: today,
+    goal,
+    hit: true,
+  })),
+  recentWords: [word],
+  lastTestAt: null,
+  now: Date.now(),
+});
 createServer((request, response) => {
   const url = new URL(request.url, `http://127.0.0.1:${port}`);
   if (url.pathname === "/preview.js") {
@@ -116,6 +137,22 @@ createServer((request, response) => {
   };
   if (url.pathname.startsWith("/api/")) {
     response.setHeader("Content-Type", "application/json");
+    if (url.pathname === "/api/billing/status")
+      return response.end(
+        JSON.stringify({
+          available: true,
+          accountId: "a".repeat(64),
+          productId: "keep_english_premium",
+          basePlanId: "monthly",
+          entitlements: {
+            adsDisabled: false,
+            unlimitedTests: false,
+            unlimitedBattles: false,
+          },
+          subscription: null,
+          referralPremiumEndsAt: null,
+        }),
+      );
     if (url.pathname === "/api/home/summary")
       return response.end(JSON.stringify({ streak: 3, xp: 944 }));
     if (url.pathname === "/api/home/activity") {
@@ -165,6 +202,14 @@ createServer((request, response) => {
       const emptyDay = mode === "home-no-goal" || state.dayReset;
       const today = emptyDay ? 0 : mode === "home-day-rollover" ? 1 : 3;
       const goal = mode === "home-completed-goal" && state.goalEnabled ? 5 : 3;
+      if (mode === "home-unlimited")
+        return response.end(
+          JSON.stringify({ ...homeData(20, 20), unlimitedWords: true }),
+        );
+      if (mode === "home-unlimited-locked")
+        return response.end(
+          JSON.stringify({ ...homeData(3, 3), unlimitedWords: true }),
+        );
       return response.end(
         JSON.stringify({
           unlimitedTests: false,

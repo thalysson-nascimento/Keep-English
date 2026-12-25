@@ -138,6 +138,7 @@ const en = {
   "home.add.defineGoal": "🔒 Set a daily goal",
   "home.add.goalReachedMax": "🎉 Maximum goal reached today",
   "home.add.chooseGoal": "🔒 Choose a new daily goal",
+  "home.add.enableUnlimited": "🔒 Enable the ∞ goal",
   "home.add.word": "+ Save a word",
   "home.add.aria": "Save a word",
   "home.header.progress": "Your progress",
@@ -185,6 +186,14 @@ const en = {
   "home.goal.tomorrow": "Changes apply from the next study day.",
   "home.goal.scheduled": "Next study day: {goal} words.",
   "home.goal.schedule": "Set next daily goal",
+  "home.goal.unlimited": "Unlimited words",
+  "home.goal.unlimitedLocked":
+    "Unlimited words, available after today's {goal}-word goal",
+  "home.goal.unlimitedPremium": "Unlimited words, a Premium feature",
+  "home.goal.unlimitedReady":
+    "All of today's goals are done! Choose ∞ to keep saving words.",
+  "home.goal.unlimitedActive":
+    "Unlimited words active: save as many as you want today.",
   "ranking.total": "Total XP",
   "ranking.stars": "Stars",
   "ranking.weekly": "Weekly XP",
@@ -326,6 +335,13 @@ const en = {
     "Your subscription needs attention. Manage payment or resume it on Google Play.",
   "billing.noAds": "No ads in the app",
   "billing.unlimitedTests": "Unlimited vocabulary tests",
+  "billing.unlimitedWords": "Unlimited words after all of the day's goals",
+  "billing.dialogTitle": "Learn without limits",
+  "billing.dialogDescription":
+    "With Premium, you keep saving words after completing all of the day's goals.",
+  "billing.dialogClose": "Close Premium details",
+  "billing.badge": "Premium",
+  "billing.subscribeShort": "Subscribe",
   "billing.validUntil": "Access until {date}.",
   "billing.referralActive": "Premium from referrals until {date}.",
   "referral.title": "Invite friends",
@@ -636,6 +652,7 @@ const ptBR = {
   "home.add.defineGoal": "🔒 Defina a meta diária",
   "home.add.goalReachedMax": "🎉 Meta máxima batida hoje",
   "home.add.chooseGoal": "🔒 Escolha a nova meta diária",
+  "home.add.enableUnlimited": "🔒 Habilite a meta ∞",
   "home.add.word": "+ Anotar palavra",
   "home.add.aria": "Anotar palavra",
   "home.header.progress": "Seu progresso",
@@ -686,6 +703,14 @@ const ptBR = {
   "home.goal.tomorrow": "Alterações valem a partir do próximo dia de estudo.",
   "home.goal.scheduled": "Próximo dia de estudo: {goal} palavras.",
   "home.goal.schedule": "Definir próxima meta diária",
+  "home.goal.unlimited": "Palavras infinitas",
+  "home.goal.unlimitedLocked":
+    "Palavras infinitas, disponível após a meta de {goal} palavras de hoje",
+  "home.goal.unlimitedPremium": "Palavras infinitas, recurso Premium",
+  "home.goal.unlimitedReady":
+    "Todas as metas de hoje foram concluídas! Escolha ∞ para continuar anotando.",
+  "home.goal.unlimitedActive":
+    "Palavras infinitas ativas: anote quantas quiser hoje.",
   "ranking.total": "XP total",
   "ranking.stars": "Estrelas",
   "ranking.weekly": "XP semanal",
@@ -833,6 +858,13 @@ const ptBR = {
     "Sua assinatura precisa de atenção. Gerencie o pagamento ou a retomada na Google Play.",
   "billing.noAds": "Sem anúncios no aplicativo",
   "billing.unlimitedTests": "Testes de vocabulário ilimitados",
+  "billing.unlimitedWords": "Palavras infinitas após todas as metas do dia",
+  "billing.dialogTitle": "Aprenda sem limites",
+  "billing.dialogDescription":
+    "Com o Premium, você continua anotando palavras depois de concluir todas as metas do dia.",
+  "billing.dialogClose": "Fechar detalhes do Premium",
+  "billing.badge": "Premium",
+  "billing.subscribeShort": "Assinar",
   "billing.validUntil": "Acesso até {date}.",
   "billing.referralActive": "Premium por indicação até {date}.",
   "referral.title": "Indique amigos",

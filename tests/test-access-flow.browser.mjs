@@ -17,6 +17,103 @@ function button(text) {
 export async function checkTestAccessFlow() {
   const mode = new URLSearchParams(location.search).get("mode");
   try {
+    const infinite = () =>
+      document.querySelector("button:has(svg.lucide-infinity)");
+    const addButton = () =>
+      document.querySelector('button[aria-label="Anotar palavra"]');
+    if (mode === "home-unlimited-locked") {
+      await waitFor(infinite, "infinity option");
+      assert(infinite().disabled, "Premium waits for the biggest goal");
+      assert(
+        !document.body.textContent.includes("Premium"),
+        "Subscribers see no Premium label",
+      );
+      document.body.dataset.testResult = "passed";
+      return;
+    }
+    if (mode === "home-unlimited") {
+      await waitFor(infinite, "infinity option");
+      assert(!infinite().disabled, "The biggest goal releases the option");
+      assert(addButton().disabled, "Words wait for the option to be enabled");
+      infinite().click();
+      (
+        await waitFor(() => {
+          const enable = button("Habilitar meta diária");
+          return enable && !enable.disabled && enable;
+        }, "unlimited words can be enabled")
+      ).click();
+      await waitFor(() => !addButton().disabled, "unlimited words enabled");
+      document.body.dataset.testResult = "passed";
+      return;
+    }
+    if (mode === "home-premium-offer") {
+      let purchases = 0;
+      const answer = (requestId, type, data) =>
+        setTimeout(() =>
+          window.dispatchEvent(
+            new CustomEvent("keepEnglishBilling", {
+              detail: { requestId, type, data },
+            }),
+          ),
+        );
+      window.KeepEnglishBilling = {
+        getVersion: () => 1,
+        requestProduct: (id) =>
+          answer(id, "product", {
+            formattedPrice: "R$ 9,99",
+            currencyCode: "BRL",
+            billingPeriod: "P1M",
+          }),
+        purchase: (id) => {
+          purchases += 1;
+          answer(id, "cancelled");
+        },
+      };
+      await waitFor(infinite, "infinity option");
+      const options = [
+        ...infinite()
+          .closest("div:has(> button + button)")
+          .querySelectorAll("button"),
+      ].map((element) => element.getBoundingClientRect());
+      assert(options.length === 6, "Every goal is shown");
+      assert(
+        options.every(
+          ({ top, left }, index) =>
+            top === options[0].top &&
+            (!index || left - options[index - 1].right >= 5),
+        ),
+        "Goals share one line, spaced",
+      );
+      infinite().click();
+      const dialog = await waitFor(
+        () => document.querySelector("dialog[open]"),
+        "Premium dialog",
+      );
+      const subscribe = await waitFor(
+        () => button("Assinar por R$ 9,99/mês"),
+        "subscribe button",
+      );
+      const bounds = dialog.getBoundingClientRect();
+      assert(
+        bounds.left >= 0 &&
+          bounds.right <= innerWidth &&
+          bounds.top >= 0 &&
+          bounds.bottom <= innerHeight &&
+          dialog.scrollWidth <= dialog.clientWidth,
+        "Dialog fits the screen",
+      );
+      subscribe.click();
+      await waitFor(() => purchases === 1, "Google Play purchase");
+      document
+        .querySelector('button[aria-label="Fechar detalhes do Premium"]')
+        .click();
+      await waitFor(
+        () => !document.querySelector("dialog[open]"),
+        "X closes the dialog",
+      );
+      document.body.dataset.testResult = "passed";
+      return;
+    }
     if (mode === "home-completed-goal") {
       const addWord = () =>
         document.querySelector('button[aria-label="Anotar palavra"]');

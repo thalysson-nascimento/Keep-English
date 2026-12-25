@@ -57,6 +57,8 @@ node --test tests/test-access-flow.test.mjs
 
 Execute o segundo comando em outro terminal. Os componentes reais usam respostas HTTP e ponte Android simuladas. Os cenários verificam fechamento do modal, atualização do acesso sem navegação automática, desaparecimento do botão de anúncio, início de uma sessão nova, confirmação atrasada, recompensa já verificada, vídeo incompleto e falhas de anúncio/verificação. O botão permanece bloqueado até a confirmação do servidor. Também verificam que o cadastro de palavras só é liberado após confirmar a meta da data atual e que a virada do dia atualiza esse bloqueio uma única vez.
 
+Também confere a meta infinita (∞): bloqueada até a maior meta do dia para quem é Premium e, para os demais, o modal de assinatura, com todas as opções em uma linha a partir de 320 px.
+
 O mesmo comando confere a meta concluída desabilitada e o calendário do header em 320, 402 e 800 px, com modo escuro e movimento reduzido: dias ativos, navegação mensal, fundo desfocado, bloqueio de rolagem e fechamento animado. Para inspecionar o painel, abra `http://127.0.0.1:8769/?mode=activity&preview=activity`. Os limites mensais e anos bissextos podem ser testados com `node --import tsx --test tests/activity-calendar.test.ts`.
 
 ## Anúncios recompensados

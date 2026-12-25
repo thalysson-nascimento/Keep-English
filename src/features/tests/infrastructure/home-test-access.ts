@@ -11,6 +11,7 @@ export async function getHomeTestAccess(userId: string, now: Date) {
 
   return {
     unlimitedTests: entitlements.unlimitedTests,
+    unlimitedWords: entitlements.unlimitedWords,
     cooldownBypass:
       !entitlements.unlimitedTests && lastTestAt
         ? await testsRepository.findRewardForTest(lastTestAt, now)

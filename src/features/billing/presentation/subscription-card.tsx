@@ -1,119 +1,19 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  billingStatusSchema,
-  type BillingStatus,
-} from "../application/billing-api.schema";
-import {
-  isPlayBillingSupported,
-  requestPlayBilling,
-  type PlayProduct,
-} from "../infrastructure/browser-play-billing";
 import {
   hasPremiumAccess,
   requiresSubscriptionManagement,
   subscriptionManagementUrl,
 } from "../domain/subscription";
-import {
-  notifyAccountDataChanged,
-  requestApiJson,
-} from "@/shared/lib/api-client";
 import { useI18n } from "@/shared/i18n/locale-provider";
 import { getIntlLocale } from "@/shared/i18n/config";
+import { useSubscription } from "./use-subscription";
 import styles from "./subscription-card.module.css";
-
-function fetchStatus(signal?: AbortSignal) {
-  return requestApiJson("/api/billing/status", billingStatusSchema, {
-    cache: "no-store",
-    signal,
-  });
-}
 
 export function SubscriptionCard() {
   const { t, locale } = useI18n();
-  const [status, setStatus] = useState<BillingStatus | null>(null);
-  const [product, setProduct] = useState<PlayProduct | null>(null);
-  const [supported, setSupported] = useState(false);
-  const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const locked = useRef(false);
-
-  const applyStatus = useCallback(
-    async (data: BillingStatus) => {
-      setStatus(data);
-      const native = isPlayBillingSupported();
-      setSupported(native);
-      if (
-        data.available &&
-        native &&
-        !data.entitlements.adsDisabled &&
-        !requiresSubscriptionManagement(data.subscription?.state)
-      ) {
-        const response = await requestPlayBilling("requestProduct");
-        if (response.type === "product") setProduct(response.data);
-        else setMessage(t("billing.productUnavailable"));
-      }
-    },
-    [t],
-  );
-
-  async function load() {
-    try {
-      await applyStatus(await fetchStatus());
-    } catch {
-      setMessage(t("billing.failed"));
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetchStatus(controller.signal)
-      .then(applyStatus)
-      .catch(() => {
-        if (!controller.signal.aborted) setMessage(t("billing.failed"));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [applyStatus, t]);
-
-  async function act(action: "purchase" | "restorePurchases") {
-    if (locked.current) return;
-    locked.current = true;
-    setBusy(true);
-    setMessage("");
-    try {
-      const result = await requestPlayBilling(action);
-      if (result.type === "error") {
-        setMessage(
-          t(
-            result.data.code === "account_mismatch"
-              ? "billing.accountMismatch"
-              : "billing.failed",
-          ),
-        );
-        return;
-      }
-      if (result.type === "pending") {
-        setMessage(t("billing.pending"));
-        return;
-      }
-      if (result.type === "cancelled") return;
-      await load();
-      notifyAccountDataChanged();
-    } catch {
-      setMessage(t("billing.failed"));
-    } finally {
-      locked.current = false;
-      setBusy(false);
-    }
-  }
-
+  const { status, product, supported, message, loading, busy, act, retry } =
+    useSubscription();
   const premium = status?.entitlements.adsDisabled ?? false;
   const needsManagement = requiresSubscriptionManagement(
     status?.subscription?.state,
@@ -147,6 +47,7 @@ export function SubscriptionCard() {
       <ul>
         <li>{t("billing.noAds")}</li>
         <li>{t("billing.unlimitedTests")}</li>
+        <li>{t("billing.unlimitedWords")}</li>
       </ul>
       {playPremium && expiresAt && (
         <p>{t("billing.validUntil", { date: formatDate(expiresAt) })}</p>
@@ -192,15 +93,7 @@ export function SubscriptionCard() {
       )}
       {message && <p role="status">{message}</p>}
       {!loading && !product && !premium && !needsManagement && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setMessage("");
-            setLoading(true);
-            void load();
-          }}
-        >
+        <button type="button" disabled={busy} onClick={retry}>
           {t("common.retry")}
         </button>
       )}
